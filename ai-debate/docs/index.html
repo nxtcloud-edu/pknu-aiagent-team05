@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 찬반 토론 서비스 소개</title>
+<style>
+body{margin:0;font:16px/1.6 system-ui,"Malgun Gothic",sans-serif;color:#1f2937;background:#f6f7f9}
+main{max-width:720px;margin:0 auto;padding:20px}
+section{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin:14px 0}
+h1{margin:.2em 0}h2{margin-top:0;font-size:1.1rem}
+.cta{display:block;text-align:center;background:#2563eb;color:#fff;padding:14px;border-radius:10px;text-decoration:none;font-weight:700}
+.shot{background:#eef2ff;border:1px dashed #a5b4fc;border-radius:8px;padding:28px 10px;text-align:center;color:#4338ca;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>AI 찬반 토론 서비스</h1>
+<p><b>AI의 양측 변론을 듣고도 내 생각이 그대로인지 확인하는 서비스</b></p>
+<!-- 배포 시 서비스 주소로 교체하세요 -->
+<a class="cta" id="go" href="http://localhost:8000/">서비스 열기</a>
+
+<section><h2>대상과 불편</h2>
+<p>토론 수업·팀 의사결정에서 의견을 정할 때 한쪽 주장만 접하기 쉽고, 단순 찬반 투표는 다수 의견에 끌려갑니다. 이 서비스는 투표 → 양측 토론 → 재투표로 <b>토론이 실제로 생각을 바꿨는지</b> 보여 줍니다.</p></section>
+
+<section><h2>주요 기능</h2>
+<h3>1. 투표 → 토론 → 재투표</h3><div class="shot">[화면: 최초 선택과 토론 열람]</div>
+<h3>2. 전후 비율과 생각을 바꾼 비율</h3><div class="shot">[화면: 결과 막대 그래프]</div>
+<h3>3. 새 주제 실시간 생성 + 같은 쟁점 자동 연결</h3><div class="shot">[화면: 생성 진행 상태]</div>
+<h3>4. 중복 투표 방지와 결과 보기</h3><div class="shot">[화면: 결과 보기 확인창]</div></section>
+
+<section><h2>ACP 사용 방식</h2>
+<p>브라우저 ↔ API 서버(HTTP, SSE) ↔ ACP 에이전트(<code>kiro-cli acp</code>, stdio). 에이전트는 (1) 기존 제목과 비교해 같은 쟁점 찾기, (2) 안전 검토와 출처가 있는 4개 발언 작성에 쓰입니다. 권한은 검색·웹 읽기만 허용하고 파일 수정·명령 실행은 거절합니다.</p></section>
+
+<section><h2>팀원과 역할</h2>
+<ul><li>팀원 1 - (역할)</li><li>팀원 2 - (역할)</li><li>팀원 3 - (역할)</li></ul></section>
+</main>
+</body>
+</html>

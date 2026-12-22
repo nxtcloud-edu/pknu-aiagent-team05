@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>양측 변론 후, 내 생각은?</title>
+<style>
+:root{--a:#2563eb;--b:#e11d48;--bg:#f6f7f9;--card:#fff;--tx:#1f2937;--mut:#6b7280;--bd:#e5e7eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Malgun Gothic",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:8px 0 2px}h2{font-size:1.1rem;margin:0 0 8px}
+.sub{color:var(--mut);font-size:.9rem;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
+button,input,textarea{font:inherit}
+.btn{display:block;width:100%;padding:12px;border:0;border-radius:10px;background:#111827;color:#fff;cursor:pointer;margin-top:8px}
+.btn:disabled{opacity:.5}
+.btn.a{background:var(--a)}.btn.b{background:var(--b)}
+.btn.sec{background:#fff;color:var(--tx);border:1px solid var(--bd)}
+.link{background:none;border:0;color:var(--mut);font-size:.78rem;text-decoration:underline;cursor:pointer;display:block;margin:18px auto 0}
+.row{display:flex;gap:8px}.row>*{flex:1}
+input[type=text],textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px}
+.item{cursor:pointer}.item small{color:var(--mut)}
+.tag{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:99px;background:#eef2ff;color:#3730a3;margin-left:6px}
+.bubble{border-left:4px solid var(--a);padding:8px 12px;margin:10px 0;background:#fff;border-radius:6px}
+.bubble.B{border-color:var(--b)}
+.bubble .who{font-weight:600;font-size:.85rem}
+.bubble.sel{outline:2px solid #111827}
+.src{font-size:.78rem;color:var(--mut)}
+.bar{height:26px;border-radius:6px;overflow:hidden;display:flex;background:#e5e7eb;margin:4px 0 10px;font-size:.8rem;color:#fff}
+.bar>div{display:flex;align-items:center;justify-content:center;min-width:0}
+.bar .A{background:var(--a)}.bar .B{background:var(--b)}
+.notice{font-size:.78rem;color:var(--mut)}
+.chips label{display:inline-block;margin:3px 4px 3px 0;padding:5px 11px;border:1px solid var(--bd);border-radius:99px;font-size:.85rem;cursor:pointer}
+.chips input{display:none}.chips input:checked+span{font-weight:700;color:var(--a)}
+.chips label:has(input:checked){border-color:var(--a);background:#eff6ff}
+.err{color:#b91c1c}.back{background:none;border:0;color:var(--mut);cursor:pointer;padding:4px 0}
+.big{font-size:1.6rem;font-weight:700}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = v => v == null ? '-' : Math.round(v * 100) + '%';
+
+async function api(path, opts = {}) {
+  const r = await fetch('/api' + path, {
+    method: opts.method || 'GET', credentials: 'same-origin',
+    headers: opts.body ? {'Content-Type': 'application/json'} : {},
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || '요청에 실패했어요'), {status: r.status});
+  return j;
+}
+
+// ---------- 목록 ----------
+async function viewList(notice) {
+  $app.innerHTML = '<h1>양측 변론을 듣고도 내 생각은 그대로일까?</h1><p class="sub">주제를 고르거나 직접 입력해 보세요.</p>' +
+    (notice ? `<div class="card">${esc(notice)}</div>` : '') +
+    `<div class="card"><h2>새 주제로 토론 만들기</h2>
+      <input id="topic" type="text" maxlength="200" placeholder="예: 대학 수업 출석을 의무화해야 할까?">
+      <button class="btn" id="make">토론 만들기</button>
+      <div id="prog" class="notice"></div></div>
+     <div id="list">불러오는 중…</div>`;
+  document.getElementById('make').onclick = createTopic;
+  try {
+    const {threads} = await api('/threads');
+    document.getElementById('list').innerHTML = threads.length ? threads.map(t =>
+      `<div class="card item" data-id="${t.id}"><b>${esc(t.title)}</b>
+        ${t.my_state === 'done' ? '<span class="tag">참여 완료</span>' : t.my_state === 'first' ? '<span class="tag">이어하기</span>' : ''}<br>
+        <small>${esc(t.a_label)} vs ${esc(t.b_label)} · 참여 ${t.participants}명</small></div>`).join('')
+      : '<p class="sub">아직 스레드가 없어요. 첫 주제를 만들어 보세요.</p>';
+    document.querySelectorAll('.item').forEach(e => e.onclick = () => location.hash = '#/t/' + e.dataset.id);
+  } catch (e) { document.getElementById('list').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+async function createTopic() {
+  const topic = document.getElementById('topic').value.trim();
+  const prog = document.getElementById('prog'), btn = document.getElementById('make');
+  if (topic.length < 4) { prog.innerHTML = '<span class="err">주제를 4자 이상 입력해 주세요</span>'; return; }
+  btn.disabled = true; prog.textContent = '요청 중…';
+  try {
+    const r = await fetch('/api/threads', {method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({topic})});
+    if (!r.ok && !(r.headers.get('content-type') || '').includes('event-stream')) {
+      const j = await r.json().catch(() => ({})); throw new Error(j.error || '생성에 실패했어요');
+    }
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', result = null;
+    while (true) {
+      const {value, done} = await reader.read(); if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+        const ev = (block.match(/^event: (.*)$/m) || [])[1], data = JSON.parse((block.match(/^data: (.*)$/m) || [,'{}'])[1]);
+        if (ev === 'status') prog.textContent = '⏳ ' + data.message;
+        else if (ev === 'error') throw new Error(data.error);
+        else if (ev === 'done') result = data;
+      }
+    }
+    if (!result) throw new Error('생성이 완료되지 않았어요. 다시 시도해 주세요.');
+    sessionStorage.setItem('notice', result.matched ? '기존 토론으로 연결했어요' : '');
+    location.hash = '#/t/' + result.thread.id;
+  } catch (e) { prog.innerHTML = `<span class="err">${esc(e.message)} (다시 시도해 주세요)</span>`; btn.disabled = false; }
+}
+
+// ---------- 스레드 ----------
+let cur = null; // {detail, firstPick, influence}
+
+async function viewThread(id) {
+  $app.innerHTML = '<p>불러오는 중…</p>';
+  const notice = sessionStorage.getItem('notice'); sessionStorage.removeItem('notice');
+  try { cur = {detail: await api('/threads/' + id), notice}; } catch (e) { return viewList(e.message); }
+  render();
+}
+
+function head(t) {
+  const note = cur && cur.notice;
+  return `<button class="back" onclick="location.hash='#/'">← 목록</button><h1>${esc(t.title)}</h1>
+    <p class="sub"><b style="color:var(--a)">A</b> ${esc(t.a_label)} vs <b style="color:var(--b)">B</b> ${esc(t.b_label)}</p>` +
+    (note ? `<div class="card">${esc(note)}</div>` : '');
+}
+
+function render() {
+  const d = cur.detail, t = d.thread;
+  if (d.state === 'done' || d.state === 'skipped') return renderResult(t);
+  if (d.state === 'first') return renderDebate(t);
+  renderFirstVote(t);
+}
+
+function renderFirstVote(t) {
+  $app.innerHTML = head(t) + `<div class="card"><h2>먼저, 지금 내 생각은?</h2>
+    <button class="btn a" data-c="A">A · ${esc(t.a_label)}</button>
+    <button class="btn b" data-c="B">B · ${esc(t.b_label)}</button></div>
+    <div class="card"><b>선택 정보 (선택 사항)</b>
+      <p class="notice">토론이 어떤 집단에게 어떤 영향을 주는지 통계로 보기 위한 용도이며, 이름·연락처는 받지 않습니다. 14세 미만은 수집하지 않으니 '응답 안 함'을 선택해 주세요. 자기 신고 값이라 참고용입니다.</p>
+      <div class="chips" id="age">${['응답 안 함','10대','20대','30대','40대','50대','60대 이상'].map((a,i)=>`<label><input type="radio" name="age" value="${i?a:''}" ${i?'':'checked'}><span>${a}</span></label>`).join('')}</div>
+      <div class="chips" id="gender">${['응답 안 함','남성','여성','기타'].map((a,i)=>`<label><input type="radio" name="gender" value="${i?a:''}" ${i?'':'checked'}><span>${a}</span></label>`).join('')}</div>
+    </div>
+    <p class="notice">중복 투표 확인을 위해 쿠키와 암호화한 IP 정보를 저장하며, IP 정보는 7일 후 삭제합니다.</p>
+    <button class="link" id="skip">결과 보기</button>`;
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
+    const v = n => (document.querySelector(`input[name=${n}]:checked`) || {}).value || null;
+    document.querySelectorAll('[data-c]').forEach(x => x.disabled = true);
+    try {
+      await api(`/threads/${t.id}/vote`, {method: 'POST', body: {choice: b.dataset.c, age_group: v('age'), gender: v('gender')}});
+      cur.detail = await api('/threads/' + t.id); render();
+    } catch (e) { alert(e.message); viewThread(t.id); }
+  });
+  document.getElementById('skip').onclick = async () => {
+    if (!confirm('결과를 보면 이 주제에는 투표할 수 없어요. 계속할까요?')) return;
+    try { await api(`/threads/${t.id}/skip`, {method: 'POST'}); cur.detail = await api('/threads/' + t.id); render(); }
+    catch (e) { alert(e.message); viewThread(t.id); }
+  };
+}
+
+function bubbles(t, debates, selectable) {
+  return debates.map(x => `<div class="bubble ${x.side} ${cur.influence === x.seq ? 'sel' : ''}" data-seq="${x.seq}" ${selectable ? 'style="cursor:pointer"' : ''}>
+    <div class="who">${x.side} · ${esc(x.side === 'A' ? t.a_label : t.b_label)} ${x.kind === 'claim' ? '주장' : '반박'}
+      <span class="tag">${x.type === 'fact' ? '사실' : '의견'}</span></div>
+    ${esc(x.content)}
+    ${x.source ? `<div class="src">출처: <a href="${esc(x.source)}" target="_blank" rel="noopener noreferrer">${esc(x.source)}</a></div>` : ''}</div>`).join('');
+}
+
+function renderDebate(t) {
+  const d = cur.detail;
+  cur.influence = null;
+  $app.innerHTML = head(t) + `<p class="sub">내 최초 선택: <b>${d.my.first_choice}</b> (고정)</p>
+    <div class="card"><h2>토론</h2>${bubbles(t, d.debates, true)}</div>
+    <div class="card"><h2>다시 선택해 주세요</h2>
+      <p class="notice">마음을 움직인 발언이 있다면 위에서 하나를 눌러 선택하세요. (없으면 그대로 두세요)</p>
+      <button class="btn a" data-c="A">A · ${esc(t.a_label)}</button>
+      <button class="btn b" data-c="B">B · ${esc(t.b_label)}</button></div>`;
+  document.querySelectorAll('.bubble').forEach(e => e.onclick = () => {
+    const s = +e.dataset.seq; cur.influence = cur.influence === s ? null : s;
+    document.querySelectorAll('.bubble').forEach(x => x.classList.toggle('sel', +x.dataset.seq === cur.influence));
+  });
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
+    document.querySelectorAll('[data-c]').forEach(x => x.disabled = true);
+    try {
+      await api(`/threads/${t.id}/vote`, {method: 'PATCH', body: {choice: b.dataset.c, influence_seq: cur.influence}});
+      cur.detail = await api('/threads/' + t.id); render();
+    } catch (e) { alert(e.message); viewThread(t.id); }
+  });
+}
+
+function bar(r, t) {
+  const a = r.A == null ? 0 : r.A * 100, b = r.A == null ? 0 : 100 - a;
+  return `<div class="bar"><div class="A" style="width:${a}%">${a >= 12 ? pct(r.A) : ''}</div><div class="B" style="width:${b}%">${b >= 12 ? pct(r.B) : ''}</div></div>`;
+}
+
+async function renderResult(t) {
+  $app.innerHTML = head(t) + '<p>결과를 불러오는 중…</p>';
+  let r;
+  try { r = await api(`/threads/${t.id}/result`); } catch (e) { return viewList(e.message); }
+  const my = r.my.first_choice ? `<p class="sub">내 선택: ${r.my.first_choice} → ${r.my.final_choice}</p>` :
+    '<p class="sub">결과만 확인했어요. 이 주제에는 투표할 수 없어요.</p>';
+  $app.innerHTML = head(t) + my + `<div class="card"><h2>전후 비율 <small class="notice">(참여 ${r.participants}명)</small></h2>
+      ${r.participants ? `<div>토론 전</div>${bar(r.before)}<div>토론 후</div>${bar(r.after)}
+      <div class="notice">A ${esc(t.a_label)} / B ${esc(t.b_label)}</div>
+      <p>생각을 바꾼 비율 <span class="big">${pct(r.changed_ratio)}</span></p>` : '<p class="sub">아직 두 번의 선택을 마친 참여자가 없어요.</p>'}
+    </div><div class="card"><h2>토론</h2>${bubbles(t, r.debates, false)}</div>
+    <p class="notice">참여자의 자기 선택 결과이며 전체 의견을 대표하지 않습니다.</p>`;
+}
+
+// ---------- 라우팅 ----------
+function route() {
+  const m = location.hash.match(/^#\/t\/(\d+)/);
+  if (m) viewThread(+m[1]); else viewList();
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
