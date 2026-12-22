@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>두근두근 양궁장</title>
+<link rel="stylesheet" href="/fonts/korean-400.css">
+<link rel="stylesheet" href="/fonts/latin-400.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-state="nick">
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="panel" id="hudLeft">
+    <div class="tag" id="hudNick"></div>
+    <div id="chips"><span></span><span></span><span></span></div>
+    <div id="hudTotalBox"><b id="hudTotal">0</b>점</div>
+  </div>
+  <div class="panel" id="hudWind">
+    <div class="label">🍃 바람</div>
+    <div class="wind-row"><span id="windArrow">➜</span><b id="windVal">0.0</b><small>m/s</small></div>
+    <div id="windPips"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div id="crosshair"></div>
+  <div class="panel" id="powerWrap"><span>힘</span><div id="power"><div id="powerFill"></div></div></div>
+  <div id="hint">마우스로 조준 · 클릭을 꾹 눌렀다 떼면 발사! <small>(게이지를 꽉 채우면 가장 정확해요)</small></div>
+  <div id="popup"></div>
+  <div id="npc" class="hidden">
+    <div class="nametag">구리 코치</div>
+    <div id="npcBubble"></div>
+    <i class="more">▼</i>
+  </div>
+</div>
+
+<div id="demoBanner" class="hidden">🏹 자동 시연 중 · 아무 곳이나 클릭하면 시작해요!</div>
+
+<!-- 닉네임 -->
+<div id="nickScreen" class="screen">
+  <div class="card">
+    <div class="ribbon">🏹 두근두근 양궁장</div>
+    <p class="sub">닉네임을 입력하고 3발로 최고 점수에 도전해요!</p>
+    <input id="nickInput" maxlength="10" placeholder="닉네임 (1~10자)" autocomplete="off">
+    <div id="nickError" class="error"></div>
+    <button id="nickBtn">시작하기</button>
+  </div>
+</div>
+
+<!-- 결과 -->
+<div id="resultScreen" class="screen hidden">
+  <div class="card">
+    <div class="ribbon">🏆 결과 발표</div>
+    <h2 id="resultTitle"></h2>
+    <div id="resultScore"></div>
+    <div id="resultRank"></div>
+    <div id="resultNpc"><div id="resultNpcFace">🦝</div><div id="resultNpcBubble"></div></div>
+    <ol id="board"></ol>
+    <button id="againBtn">한 번 더!</button>
+    <button id="changeBtn" class="ghost">닉네임 바꾸기</button>
+  </div>
+</div>
+
+<script type="module" src="/game.js"></script>
+</body>
+</html>
