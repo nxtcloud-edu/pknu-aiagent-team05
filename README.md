@@ -1,18 +1,9 @@
-# 두근두근 양궁장 (3-Tier)
+# pknu-aiagent-team05
 
-1인칭 양궁 게임. 3발 합산 30점 만점, 바람 변수, 과녁 클로즈업 + NPC 도발.
+This is the repository for Team 05 of the Pukyong National University Advanced AI Agent Training Program.
 
-| 티어 | 역할 | 포트 | 위치 |
-|---|---|---|---|
-| Web | 정적 파일(Three.js 클라이언트) + /api 프록시 | 8080 | web/ |
-| App | 바람 생성, 점수 계산, 대사 선택 REST API | 3000 | app/ |
-| DB | SQLite 기반 데이터 서비스 (플레이어, 점수, 도발 대사) | 4000 | db/ |
+부경대 AI Agent 심화 과정 5팀 저장소입니다. 팀원별 프로젝트는 각자 폴더에 있습니다.
 
-브라우저 -> Web -> App -> DB 순서로만 통신합니다.
-
-## 실행
-```powershell
-cd web; npm install; cd ..   # 최초 1회
-.\start.ps1                  # 3개 서버 실행 후 브라우저 열기
-```
-종료: 포트 3000, 4000, 8080을 쓰는 node 프로세스를 종료
+| 폴더 | 내용 |
+|---|---|
+| [archery-game/](archery-game/) | 두근두근 양궁장: 3티어(Web/App/DB) 1인칭 양궁 게임 |
