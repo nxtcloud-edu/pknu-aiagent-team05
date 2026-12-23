@@ -3,62 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>두근두근 양궁장 · 어떻게 만들어졌나요?</title>
+<title>두근두근 양궁장 · 양궁장 마을 둘러보기</title>
 <style>
-:root { --ink:#4a3a28; --sub:#8a6d4c; --line:#ead9b5; --card:#fffaeb; --green:#57a948; --blue:#3f8fc4; --orange:#f08a3c; --purple:#7a5fc0; }
+:root { --ink:#4a3a28; --sub:#8a6d4c; --line:#ead9b5; --card:#fffaeb; --green:#57a948; --blue:#3f8fc4; --orange:#f08a3c; --purple:#7a5fc0; --px:#4a3a28; }
 * { box-sizing: border-box; }
 html, body { margin:0; height:100%; overflow:hidden; }
-body { font:18px/1.7 system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif; color:var(--ink);
-  background:linear-gradient(#bfe6fb 0%, #e8f7ff 45%, #d8f0c4 45.1%, #b9e19d 100%); user-select:none; }
+body { font:17px/1.65 system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif; color:var(--ink); background:#6fbf52; user-select:none; }
+[hidden] { display:none !important; }
 
-/* 슬라이드 */
-#deck { display:flex; height:100%; transition:transform .6s cubic-bezier(.6,0,.2,1); }
-.slide { flex:0 0 100%; height:100%; display:flex; align-items:center; justify-content:center; padding:40px 22px 90px; }
-.card { width:min(860px, 100%); max-height:100%; overflow:auto; background:var(--card); border-radius:36px; padding:40px 44px;
-  box-shadow:0 0 0 6px #fff, 0 0 0 10px #f3c96b, 0 14px 0 6px #dfae55, 0 30px 50px rgba(60,40,10,.25); }
-.card.center { text-align:center; }
-h1 { margin:0; font-size:clamp(2rem, 6vw, 3.2rem); }
-h2 { margin:0 0 18px; font-size:clamp(1.5rem, 4vw, 2.1rem); }
+/* ---------- 지도: 방(room)을 격자에 배치하고 카메라처럼 이동 ---------- */
+#world { position:absolute; inset:0; transition:transform .75s cubic-bezier(.6,0,.2,1); }
+.room { position:absolute; width:100%; height:100%; left:calc(var(--c) * 100%); top:calc(var(--r) * 100%);
+  display:flex; align-items:center; justify-content:center; padding:70px 92px; overflow:hidden; }
+/* 지역마다 다른 픽셀 바닥 */
+.room::before { content:""; position:absolute; inset:0; z-index:0; image-rendering:pixelated; }
+.t-village::before { background:#f3dca4; background-image:linear-gradient(45deg,#ead09a 25%,transparent 25%,transparent 75%,#ead09a 75%),linear-gradient(45deg,#ead09a 25%,transparent 25%,transparent 75%,#ead09a 75%); background-size:32px 32px; background-position:0 0,16px 16px; }
+.t-field::before { background:#8fd16a; background-image:linear-gradient(45deg,#84c95e 25%,transparent 25%,transparent 75%,#84c95e 75%),linear-gradient(45deg,#84c95e 25%,transparent 25%,transparent 75%,#84c95e 75%); background-size:32px 32px; background-position:0 0,16px 16px; }
+.t-gate::before { background:#b9d79a; background-image:linear-gradient(#a7c98a 2px,transparent 2px),linear-gradient(90deg,#a7c98a 2px,transparent 2px); background-size:40px 40px; }
+.t-stone::before { background:#5d5470; background-image:linear-gradient(#4f4762 3px,transparent 3px),linear-gradient(90deg,#4f4762 3px,transparent 3px); background-size:48px 24px; }
+.t-deep::before { background:#3d3652; background-image:linear-gradient(#332d46 3px,transparent 3px),linear-gradient(90deg,#332d46 3px,transparent 3px); background-size:48px 24px; }
+.t-camp::before { background:#2f3e55; background-image:radial-gradient(circle,#ffe9a8 1.5px,transparent 2px); background-size:46px 46px; }
+.room > * { position:relative; z-index:1; }
+
+/* 다른 방으로 이어지는 흙길 */
+.path { position:absolute; z-index:0; background:repeating-linear-gradient(90deg,#d9b877 0 16px,#cfae6d 16px 32px); }
+.t-stone .path, .t-deep .path, .t-camp .path { background:repeating-linear-gradient(90deg,#8a809f 0 16px,#7d7391 16px 32px); }
+.path.right { right:0; top:calc(50% - 30px); width:22%; height:60px; }
+.path.left { left:0; top:calc(50% - 30px); width:22%; height:60px; }
+.path.down { bottom:0; left:calc(50% - 30px); height:22%; width:60px; }
+.path.up { top:0; left:calc(50% - 30px); height:22%; width:60px; }
+
+/* 픽셀 카드 */
+.card { width:min(940px, 100%); max-height:100%; overflow:auto; background:var(--card); border-radius:0; padding:30px 34px;
+  box-shadow:0 0 0 4px #fff7e0, 0 0 0 8px var(--px), 10px 10px 0 8px rgba(0,0,0,.22); }
+.card::-webkit-scrollbar { width:10px; } .card::-webkit-scrollbar-thumb { background:#d9c49a; }
+.place { display:inline-block; background:var(--px); color:#ffe9a8; font-size:.85rem; font-weight:700; padding:2px 12px; letter-spacing:.04em; margin-bottom:8px; }
+h2 { margin:0 0 6px; font-size:clamp(1.45rem, 3.4vw, 2rem); line-height:1.3; }
 h2 small { display:block; font-size:1rem; font-weight:normal; color:var(--sub); }
-p.lead { font-size:1.15rem; color:var(--sub); margin:.4em 0 0; }
-.cta { display:inline-block; margin-top:22px; background:var(--green); color:#fff; padding:14px 36px; border-radius:999px; text-decoration:none;
-  font-weight:700; font-size:1.1rem; box-shadow:0 6px 0 #3f8a34; transition:transform .1s; }
-.cta:hover { transform:translateY(-2px); }
-.big-ic { font-size:4.5rem; line-height:1; }
-.hint { margin-top:26px; font-size:.9rem; color:var(--sub); }
-
-/* 세 부분 흐름 */
-.flow { display:flex; align-items:stretch; gap:12px; margin:8px 0 22px; position:relative; }
-.step { flex:1; background:#fff; border:3px solid var(--line); border-radius:22px; padding:18px 10px; text-align:center; }
-.step .ic { font-size:2.6rem; line-height:1.2; }
-.step b { display:block; font-size:1.15rem; }
-.step span { font-size:.9rem; color:var(--sub); }
-.step.front { border-color:#a9d3ef; } .step.back { border-color:#f7c49c; } .step.db { border-color:#cbbcf0; }
-.arrow { align-self:center; font-size:1.8rem; color:var(--sub); }
-.analogy { background:#fff; border-radius:18px; padding:14px 18px; font-size:1.05rem; }
-
-/* 역할 슬라이드 */
-.role { display:flex; gap:26px; align-items:flex-start; }
-.role .big-ic { flex:none; width:110px; height:110px; border-radius:30px; display:flex; align-items:center; justify-content:center; font-size:3.6rem; }
-.front .big-ic { background:#e4f2fb; } .back .big-ic { background:#fff0e0; } .db .big-ic { background:#efeafb; }
-.role .one { font-size:1.25rem; font-weight:700; margin:0 0 10px; }
-.front .one { color:var(--blue); } .back .one { color:var(--orange); } .db .one { color:var(--purple); }
+h3 { margin:14px 0 6px; font-size:1.05rem; }
+.lead { margin:4px 0 16px; color:var(--sub); font-size:1.05rem; }
 ul.items { list-style:none; padding:0; margin:0; }
-ul.items li { background:#fff; border-radius:14px; padding:9px 14px; margin:8px 0; }
-.why li b { display:block; font-size:1.1rem; }
+ul.items li { background:#fff; padding:9px 14px; margin:8px 0; box-shadow:0 0 0 3px var(--line); }
+ul.items li b { display:block; }
+.good { margin-top:14px; background:#eaf7df; padding:12px 16px; box-shadow:0 0 0 3px #a9d98e; }
+.good b { color:#3f8a34; }
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:10px 0 16px; }
+.pain { background:#fff; padding:14px; box-shadow:0 0 0 3px var(--line); }
+.pain .ic { font-size:2rem; line-height:1.2; }
+.pain b { display:block; margin:2px 0; }
+.answer { background:#fff3dc; padding:14px 18px; box-shadow:0 0 0 3px #f6c58f; }
+.cta { display:inline-block; margin-top:14px; background:var(--green); color:#fff; padding:12px 30px; text-decoration:none; font-weight:700;
+  box-shadow:0 0 0 3px #2f6b27, 0 6px 0 3px #2f6b27; }
+.cta:active { transform:translateY(4px); box-shadow:0 0 0 3px #2f6b27, 0 2px 0 3px #2f6b27; }
+
+/* 기능 방: 화면 + 설명 */
+.feat { display:grid; grid-template-columns:1.05fr 1fr; gap:24px; align-items:start; }
+.shot { margin:0; }
+.shot img { width:100%; display:block; box-shadow:0 0 0 4px #fff, 0 0 0 7px var(--px); }
+.shot figcaption { font-size:.85rem; color:var(--sub); margin-top:10px; text-align:center; }
+.mock { aspect-ratio:16/10; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  background:linear-gradient(#bfe6fb 0 55%, #9fd77f 55%); box-shadow:0 0 0 4px #fff, 0 0 0 7px var(--px); }
+.mock .panel { background:#fffaeb; border-radius:20px; padding:8px 18px; box-shadow:0 5px 0 #e6d3a8; text-align:center; }
+.hud-wind .label { font-size:.85rem; color:var(--sub); }
+.hud-wind .row { font-size:1.8rem; font-weight:700; display:flex; align-items:baseline; gap:6px; justify-content:center; }
+.hud-wind .row small { font-size:.8rem; font-weight:normal; color:var(--sub); }
+.hud-wind .arr { display:inline-block; color:#4fa9de; animation:spin 6s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.gust { margin-top:6px; display:flex; align-items:center; gap:6px; background:#ff9a3c; color:#fff; border-radius:999px; padding:1px 10px; font-size:.85rem; }
+.gust i { display:block; width:60px; height:8px; border-radius:4px; background:rgba(255,255,255,.35); overflow:hidden; }
+.gust i::after { content:""; display:block; height:100%; background:#fff; animation:gustbar 2.6s ease-in-out infinite; }
+@keyframes gustbar { 0%,100% { width:5%; } 50% { width:100%; } }
+.storm-pill { background:#5a4b8a; color:#fff; font-weight:700; padding:6px 18px; border-radius:999px; box-shadow:0 0 0 3px #fff; }
+.storm-pill small { color:#ffe066; font-weight:normal; }
+.clutch-pill { background:#e5584f; color:#fff; font-size:1.25rem; font-weight:700; padding:8px 22px; border-radius:999px; box-shadow:0 0 0 3px #fff, 0 6px 0 3px #b33c35; animation:beat .9s ease-in-out infinite; }
+@keyframes beat { 0%,100% { transform:scale(1); } 15% { transform:scale(1.08); } 30% { transform:scale(1); } 45% { transform:scale(1.04); } }
+.mock.red { background:radial-gradient(ellipse at center, #bfe6fb 0 30%, #c98a8a 100%); }
+.breath { display:flex; align-items:center; gap:8px; font-size:.9rem; }
+.breath i { display:block; width:170px; height:12px; border-radius:999px; background:#efe4c8; overflow:hidden; }
+.breath i::after { content:""; display:block; height:100%; background:#4fa9de; animation:breath 3s linear infinite; }
+@keyframes breath { 0% { width:100%; } 80% { width:8%; } 100% { width:100%; } }
+.board { width:min(320px, 86%); list-style:none; margin:0; padding:10px 14px; background:#fffaeb; box-shadow:0 0 0 4px #f3c96b; }
+.board li { display:flex; gap:10px; padding:4px 8px; font-size:.95rem; }
+.board li:nth-child(odd) { background:rgba(240,224,186,.5); }
+.board li b { margin-left:auto; color:var(--orange); font-weight:normal; }
+.board li.me { background:#ffe5c2; box-shadow:inset 0 0 0 2px #ffb36b; }
+
+/* 3-Tier 탑 */
+.floors { display:flex; flex-direction:column; gap:0; margin:4px 0 10px; }
+.floor { display:flex; align-items:center; gap:14px; padding:6px 16px; color:#fff; line-height:1.45; }
+.floor .ic { font-size:1.8rem; }
+.floor b { font-size:1.05rem; } .floor span { opacity:.85; font-size:.92rem; }
+.floor.f1 { background:#3f8fc4; } .floor.f2 { background:#d9762f; } .floor.f3 { background:#6a50b0; }
+.floor + .floor { box-shadow:0 -4px 0 #2b2238; }
+.infra { background:#fff; padding:8px 14px; box-shadow:0 0 0 3px var(--line); font-size:.95rem; }
+.role { display:flex; gap:24px; align-items:flex-start; }
+.role .big { flex:none; width:104px; height:104px; display:flex; align-items:center; justify-content:center; font-size:3.4rem; box-shadow:0 0 0 4px #fff, 0 0 0 7px var(--px); }
+.front .big { background:#e4f2fb; } .back .big { background:#fff0e0; } .db .big { background:#efeafb; }
+.role .one { font-size:1.15rem; font-weight:700; margin:0 0 6px; }
+.front .one { color:var(--blue); } .back .one { color:var(--orange); } .db .one { color:var(--purple); }
+.where { margin-top:12px; font-size:.92rem; color:var(--sub); }
+.why { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.why div { background:#fff; padding:8px 12px; line-height:1.5; box-shadow:0 0 0 3px var(--line); font-size:.92rem; }
+.why b { display:block; font-size:1rem; }
+
+/* 팀 */
+table.team { width:100%; border-collapse:collapse; margin:10px 0; }
+table.team th, table.team td { text-align:left; padding:10px 12px; }
+table.team th { background:var(--px); color:#ffe9a8; }
+table.team tr:nth-child(even) td { background:#f6ebcf; }
+table.team tr:nth-child(odd) td { background:#fff; }
 
 /* 들어올 때 하나씩 나타나기 */
-.slide .pop { opacity:0; transform:translateY(16px); transition:opacity .45s, transform .45s cubic-bezier(.3,1.5,.5,1); }
-.slide.active .pop { opacity:1; transform:none; }
-.slide.active .pop:nth-child(1) { transition-delay:.15s; } .slide.active .pop:nth-child(2) { transition-delay:.3s; }
-.slide.active .pop:nth-child(3) { transition-delay:.45s; } .slide.active .pop:nth-child(4) { transition-delay:.6s; }
-.slide.active .pop:nth-child(5) { transition-delay:.75s; }
-.slide.active .bounce { animation:bounce 1.6s ease-in-out .3s infinite; }
-@keyframes bounce { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
+.room .pop { opacity:0; transform:translateY(14px); transition:opacity .45s, transform .45s cubic-bezier(.3,1.5,.5,1); }
+.room.active .pop { opacity:1; transform:none; }
+.room.active .pop:nth-child(2) { transition-delay:.1s; } .room.active .pop:nth-child(3) { transition-delay:.2s; }
+.room.active .pop:nth-child(4) { transition-delay:.3s; } .room.active .pop:nth-child(5) { transition-delay:.4s; }
+.room.active .pop:nth-child(6) { transition-delay:.5s; }
 
 /* 히어로: 시네마틱 */
 [hidden] { display:none !important; }
-.slide.hero { padding:0; display:block; position:relative; overflow:hidden; background:#bfe6fb; }
+.room.hero { padding:0; display:block; position:relative; overflow:hidden; background:#bfe6fb; }
 #heroCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
 #heroUi { position:absolute; left:7vw; top:50%; transform:translateY(-50%); width:min(46vw, 560px); pointer-events:none; }
 #heroUi > * { opacity:0; transform:translateY(26px); transition:opacity .7s, transform .8s cubic-bezier(.3,1.5,.5,1); }
@@ -74,79 +138,220 @@ ul.items li { background:#fff; border-radius:14px; padding:9px 14px; margin:8px 
 .hero-btn { position:absolute; z-index:4; border:none; cursor:pointer; font:inherit; font-size:.9rem; padding:6px 16px; border-radius:999px; }
 #heroSkip { top:18px; right:18px; background:rgba(20,14,8,.55); color:#f6e7cc; }
 #heroReplay { left:22px; bottom:24px; background:#fffaeb; color:var(--ink); box-shadow:0 4px 0 #e6d3a8; }
-/* 시네마틱 재생 중에는 이동 버튼을 숨겨 자막과 겹치지 않게 */
-.nav, #dots, #count { transition:opacity .4s; }
-body.cinema .nav, body.cinema #dots, body.cinema #count { opacity:0; pointer-events:none; }
 @media (max-aspect-ratio: 4/5) {
   #heroUi { left:50%; top:auto; bottom:84px; transform:translateX(-50%); width:88vw; text-align:center; }
   #heroReplay { bottom:auto; top:18px; }
 }
 
-/* 이동 장치 */
-.nav { position:fixed; top:50%; transform:translateY(-50%); width:56px; height:56px; border:none; border-radius:50%; background:#fffaeb; color:var(--ink);
-  font-size:1.6rem; cursor:pointer; box-shadow:0 5px 0 #e6d3a8, 0 8px 16px rgba(0,0,0,.15); z-index:5; }
-.nav:disabled { opacity:.3; cursor:default; }
-#prev { left:16px; } #next { right:16px; }
-#dots { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); display:flex; gap:10px; z-index:5; }
-#dots button { width:14px; height:14px; padding:0; border:none; border-radius:50%; background:#fff; opacity:.7; cursor:pointer; transition:width .3s; }
-#dots button.on { width:36px; border-radius:999px; background:var(--orange); opacity:1; }
-#count { position:fixed; right:22px; bottom:22px; font-size:.9rem; color:var(--ink); background:rgba(255,250,235,.85); padding:4px 12px; border-radius:999px; z-index:5; }
 
-@media (max-width:700px) {
-  .card { padding:28px 22px; border-radius:28px; }
-  .flow { flex-direction:column; }
-  .arrow { transform:rotate(90deg); }
-  .role { flex-direction:column; align-items:center; text-align:center; gap:14px; }
-  .nav { top:auto; bottom:14px; transform:none; width:46px; height:46px; font-size:1.3rem; }
-  #dots { bottom:30px; } #count { display:none; }
+
+/* ---------- 길 안내 표지판, 미니맵, 지역 이름 ---------- */
+.exit { position:absolute; z-index:3; border:none; cursor:pointer; font:inherit; font-size:.9rem; font-weight:700; color:#fff8e6;
+  background:#b07a45; padding:8px 14px; box-shadow:0 0 0 3px #5e3d1e, 0 5px 0 3px #5e3d1e; white-space:nowrap; animation:nudge 1.4s ease-in-out infinite; }
+.exit:hover { background:#c98d56; }
+.exit.right { right:16px; top:50%; } .exit.left { left:16px; top:50%; }
+.exit.down { bottom:18px; left:50%; } .exit.up { top:16px; left:50%; }
+@keyframes nudge { 0%,100% { translate:0 0; } 50% { translate:var(--nx) var(--ny); } }
+.exit.right { --nx:5px; --ny:0; transform:translateY(-50%); } .exit.left { --nx:-5px; --ny:0; transform:translateY(-50%); }
+.exit.down { --nx:0; --ny:5px; transform:translateX(-50%); } .exit.up { --nx:0; --ny:-5px; transform:translateX(-50%); }
+#minimap { position:fixed; right:16px; bottom:16px; z-index:6; background:rgba(30,22,14,.82); padding:10px 10px 8px; box-shadow:0 0 0 3px #f3e3c3; }
+#minimap .title { color:#ffe9a8; font-size:.72rem; font-weight:700; margin-bottom:6px; letter-spacing:.05em; }
+#minimap .grid { display:grid; gap:3px; }
+#minimap button { width:20px; height:20px; padding:0; border:none; cursor:pointer; font-size:11px; line-height:20px; color:#fff; background:#7a6a55; }
+#minimap button.fog { background:#4a4035; color:#a8977e; }
+#minimap button.here { background:#ffb36b; outline:2px solid #fff; animation:blinkHere .8s steps(2) infinite; }
+#minimap .empty { width:20px; height:20px; }
+@keyframes blinkHere { 50% { outline-color:transparent; } }
+#minimap .keys { color:#d9c9a8; font-size:.68rem; margin-top:6px; text-align:center; }
+#areaTitle { position:fixed; left:20px; top:20px; z-index:6; transform:translateY(-12px); opacity:0; pointer-events:none;
+  background:rgba(30,22,14,.85); color:#ffe9a8; font-weight:700; padding:6px 20px; box-shadow:0 0 0 3px #f3e3c3; transition:opacity .4s, transform .4s; white-space:nowrap; }
+#areaTitle.show { opacity:1; transform:none; }
+body.cinema .exit, body.cinema #minimap { opacity:0; pointer-events:none; }
+
+@media (max-width:820px) {
+  .room { padding:64px 14px 120px; }
+  .feat { grid-template-columns:1fr; }
+  .grid3, .why { grid-template-columns:1fr; }
+  .role { flex-direction:column; align-items:center; text-align:center; }
+  .card { padding:22px 18px; }
+  .exit { font-size:.78rem; padding:6px 10px; }
+  .exit.right, .exit.left { top:auto; bottom:18px; transform:none; --nx:0; }
+  .exit.down { bottom:64px; }
+  #minimap { right:8px; bottom:auto; top:8px; padding:6px; }
+  #minimap button, #minimap .empty { width:14px; height:14px; font-size:0; }
+  #minimap .title, #minimap .keys { display:none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #deck, .slide .pop { transition:none; } .slide.active .bounce { animation:none; }
+  #world, .room .pop { transition:none; } .exit, .clutch-pill, .hud-wind .arr { animation:none; }
 }
 </style>
 </head>
 <body>
 
-<div id="deck">
+<div id="world">
 
   <!-- 1. 표지: 조준 → 발사 → 슬로 모션 명중 → 타이틀 시네마틱 (canvas로 그림) -->
-  <section class="slide hero">
+  <section class="room hero" data-id="hero" data-c="0" data-r="0" data-name="입구" data-icon="🏹">
     <canvas id="heroCanvas" aria-label="활을 당겨 쏜 화살이 과녁 정중앙에 꽂히는 애니메이션"></canvas>
     <div id="heroUi">
       <div class="eyebrow">AWS 3-Tier 게임 프로젝트</div>
       <h1>두근두근<br>양궁장</h1>
-      <p class="lead">숲속 양궁장에서 화살 3발로 최고 점수에 도전!</p>
+      <p class="lead">설치 없이 1분, 바람을 읽고 쏘는 손맛으로 머리 식히기!</p>
       <!-- EC2를 다시 시작하면 주소가 바뀌니 배포 전에 확인하세요 -->
       <div><a class="cta" href="http://44.202.60.70">게임 하러 가기</a></div>
-      <div class="hint">→ 키를 누르거나 옆으로 넘기면 어떻게 만들었는지 볼 수 있어요</div>
+      <div class="hint">▶ 방향키나 표지판을 눌러 양궁장 마을을 둘러보세요</div>
     </div>
     <button class="hero-btn" id="heroSkip">건너뛰기 ⏭</button>
     <button class="hero-btn" id="heroReplay" hidden>↺ 다시 보기</button>
   </section>
 
-  <!-- 2. 세 부분 -->
-  <section class="slide">
+  <!-- 누구의 어떤 문제 -->
+  <section class="room t-village" data-id="problem" data-c="1" data-r="0" data-name="고민 마을" data-icon="😣">
     <div class="card">
-      <h2 class="pop">세 부분으로 나눠서 만들었어요</h2>
-      <div class="flow pop">
-        <div class="step front"><div class="ic">🖥️</div><b>화면</b><span>프론트엔드</span></div>
-        <div class="arrow">➜</div>
-        <div class="step back"><div class="ic">⚙️</div><b>게임 규칙</b><span>백엔드</span></div>
-        <div class="arrow">➜</div>
-        <div class="step db"><div class="ic">🗄️</div><b>기록 보관</b><span>데이터베이스</span></div>
+      <div class="place pop">📍 고민 마을</div>
+      <h2 class="pop">누구의 어떤 문제?</h2>
+      <p class="lead pop">🙋 수업 쉬는 시간이나 퇴근길에 <b>5분쯤 머리를 식히고 싶은 학생과 직장인</b>을 위해 만들었어요.</p>
+      <div class="grid3 pop">
+        <div class="pain"><div class="ic">📦</div><b>설치가 귀찮아요</b>잠깐 하려고 앱을 깔고 회원가입까지 하기엔 시간이 아까워요.</div>
+        <div class="pain"><div class="ic">🎲</div><b>운에 맡기면 금방 질려요</b>결과가 무작위인 게임은 잘해도 못해도 그저 그래요.</div>
+        <div class="pain"><div class="ic">🔁</div><b>다시 할 이유가 없어요</b>한 판 하고 나면 끝, 누군가와 겨룰 기록이 남지 않아요.</div>
       </div>
-      <div class="analogy pop">
-        🍽️ 식당에 비유하면 <b>화면은 손님을 맞는 홀</b>, <b>게임 규칙은 요리를 만드는 주방</b>, <b>데이터베이스는 재료를 보관하는 창고</b>예요.
-        손님은 홀에서 주문만 하고, 주방과 창고에는 직접 들어갈 수 없어요.
+      <div class="answer pop">💡 <b>두근두근 양궁장</b>은 주소만 열면 바로 시작하고, 화살 3발이면 1분이면 끝나요. 바람을 읽는 만큼 점수가 오르고, 기록은 닉네임 순위표에 남아요.</div>
+    </div>
+  </section>
+
+  <!-- 주요 기능 1 -->
+  <section class="room t-field" data-id="feel" data-c="1" data-r="1" data-name="기능 1 · 손맛" data-icon="⭐">
+    <div class="card">
+      <div class="place pop">📍 주요 기능 1 / 4</div>
+      <div class="feat">
+        <figure class="shot pop">
+          <img src="img/feature-hit.jpg" alt="9점에 명중해 꽃가루가 터지고 구리 코치가 말풍선으로 한마디 하는 게임 화면" loading="lazy">
+          <figcaption>9점 명중! 꽃가루가 터지고 구리 코치가 한마디</figcaption>
+        </figure>
+        <div class="pop">
+          <h2>맞히는 순간의 손맛</h2>
+          <ul class="items">
+            <li>명중하면 꽃가루와 효과음이 터져요</li>
+            <li>10점이면 슬로모션, 섬광, 화면 흔들림까지</li>
+            <li>정중앙에 꽂히면 <b style="display:inline">PERFECT!</b></li>
+            <li>너구리 코치가 점수에 맞춰 한마디 해요 (대사 56개)</li>
+          </ul>
+          <div class="good"><b>좋아지는 점</b> 잘 쏜 한 발이 확실한 보상으로 느껴져서 "한 번만 더!"가 나와요.</div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 3. 화면 -->
-  <section class="slide">
-    <div class="card front">
+  <!-- 주요 기능 2 -->
+  <section class="room t-field" data-id="wind" data-c="2" data-r="1" data-name="기능 2 · 바람" data-icon="⭐">
+    <div class="card">
+      <div class="place pop">📍 주요 기능 2 / 4</div>
+      <div class="feat">
+        <figure class="shot pop">
+          <div class="mock">
+            <div class="panel hud-wind">
+              <div class="label">🍃 바람</div>
+              <div class="row"><span class="arr">➜</span>2.6<small>m/s</small></div>
+              <div class="gust">🌀 돌풍 <i></i></div>
+            </div>
+            <div class="storm-pill">🌪️ 폭풍 경보! <small>맞히면 점수 2배</small></div>
+          </div>
+          <figcaption>게임 속 바람 표시를 본뜬 그림</figcaption>
+        </figure>
+        <div class="pop">
+          <h2>바람을 읽는 재미</h2>
+          <ul class="items">
+            <li>화살마다 바람 방향(위아래 포함 360°)과 세기가 달라요</li>
+            <li>돌풍은 일정한 박자로 세졌다 약해져요. 잦아들 때를 기다려 쏘세요</li>
+            <li>가끔 폭풍 경보! 아주 센 바람을 이겨 내고 맞히면 점수 2배</li>
+          </ul>
+          <div class="good"><b>좋아지는 점</b> 운이 아니라 바람을 읽는 눈과 타이밍이 점수를 가르니, 할수록 실력이 늘어요.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 주요 기능 3 -->
+  <section class="room t-field" data-id="clutch" data-c="3" data-r="1" data-name="기능 3 · 마지막 한 발" data-icon="⭐">
+    <div class="card">
+      <div class="place pop">📍 주요 기능 3 / 4</div>
+      <div class="feat">
+        <figure class="shot pop">
+          <div class="mock red">
+            <div class="clutch-pill">🔥 7점 이상이면 1위!</div>
+            <div class="panel breath">숨 <i></i></div>
+          </div>
+          <figcaption>마지막 화살 안내와 숨 게이지를 본뜬 그림</figcaption>
+        </figure>
+        <div class="pop">
+          <h2>마지막 한 발의 긴장</h2>
+          <ul class="items">
+            <li>마지막 화살 앞에서 "7점 이상이면 1위!"처럼 목표를 알려 줘요</li>
+            <li>심장 소리가 들리고 화면 가장자리가 붉어져요</li>
+            <li>Shift를 누르면 숨을 참아 조준 흔들림이 줄어요. 하지만 오래는 못 참아요</li>
+          </ul>
+          <div class="good"><b>좋아지는 점</b> 마지막까지 역전할 수 있어서 끝까지 손에 땀을 쥐어요.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 주요 기능 4 -->
+  <section class="room t-field" data-id="rank" data-c="4" data-r="1" data-name="기능 4 · 순위표" data-icon="⭐">
+    <div class="card">
+      <div class="place pop">📍 주요 기능 4 / 4</div>
+      <div class="feat">
+        <figure class="shot pop">
+          <div class="mock">
+            <ol class="board">
+              <li><span>🥇</span>바람읽는자<b>28점</b></li>
+              <li class="me"><span>🥈</span>궁수왕<b>25점</b></li>
+              <li><span>🥉</span>너구리팬<b>21점</b></li>
+              <li><span>4</span>숲속명사수<b>19점</b></li>
+            </ol>
+          </div>
+          <figcaption>결과 화면 순위표 예시 (이름과 점수는 예시)</figcaption>
+        </figure>
+        <div class="pop">
+          <h2>닉네임 순위표</h2>
+          <ul class="items">
+            <li>닉네임만 정하면 바로 시작해요. 같은 이름은 한 명만 쓸 수 있어요</li>
+            <li>게임이 끝나면 내 순위와 상위 5명을 보여 줘요</li>
+            <li>1등이면 코치가 1등 전용 대사로 축하해 줘요</li>
+          </ul>
+          <div class="good"><b>좋아지는 점</b> 친구 기록을 넘으려고 다시 도전하게 돼요.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 구성: 3-Tier 탑 입구 -->
+  <section class="room t-gate" data-id="tower" data-c="4" data-r="2" data-name="3-Tier 탑 입구" data-icon="🏰">
+    <div class="card">
+      <div class="place pop">📍 3-Tier 탑 입구</div>
+      <h2 class="pop">세 층으로 나눠서 만들었어요 <small>▼ 아래로 내려가며 한 층씩 둘러보세요</small></h2>
+      <div class="floors pop">
+        <div class="floor f1"><span class="ic">🖥️</span><div><b>1층 · 화면 (프론트엔드)</b><br><span>플레이어가 보고 만지는 곳. 식당으로 치면 손님을 맞는 홀</span></div></div>
+        <div class="floor f2"><span class="ic">⚙️</span><div><b>지하 1층 · 게임 규칙 (백엔드)</b><br><span>바람과 점수를 정하는 심판. 식당의 주방</span></div></div>
+        <div class="floor f3"><span class="ic">🗄️</span><div><b>지하 2층 · 기록 보관 (데이터베이스)</b><br><span>닉네임과 점수를 저장. 식당의 창고</span></div></div>
+      </div>
+      <div class="infra pop">☁️ <b>AWS에서는</b> EC2 한 대 안에서 세 층을 각각 따로 실행해요. 인터넷에는 1층으로 들어오는 문(80번 포트) 하나만 열려 있고, 이 소개 페이지는 S3에 올려 두었어요.</div>
+      <h3 class="pop">왜 나눴나요?</h3>
+      <div class="why pop">
+        <div><b>⚖️ 심판과 선수를 따로</b>점수는 화면이 아니라 규칙 층이 매기고, 기록은 창고 층만 가지고 있어요.</div>
+        <div><b>🔧 고치기 쉬워요</b>화면을 꾸밀 땐 화면만, 규칙을 바꿀 땐 규칙만 고치면 돼요.</div>
+        <div><b>🔒 안전해요</b>지하 층에는 밖에서 바로 들어올 수 없어요.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1층 화면 -->
+  <section class="room t-stone front" data-id="front" data-c="4" data-r="3" data-name="1층 · 화면" data-icon="🖥️">
+    <div class="card">
+      <div class="place pop">📍 3-Tier 탑 1층</div>
       <div class="role">
-        <div class="big-ic pop">🖥️</div>
+        <div class="big pop">🖥️</div>
         <div>
           <h2 class="pop">화면 <small>프론트엔드 · 식당의 홀</small></h2>
           <p class="one pop">플레이어가 보고 만지는 모든 것</p>
@@ -156,35 +361,39 @@ body.cinema .nav, body.cinema #dots, body.cinema #count { opacity:0; pointer-eve
             <li class="pop">화살이 바람에 밀리며 날아가는 모습을 보여 줘요</li>
             <li class="pop">명중 효과, 효과음, 점수가 올라가는 연출을 담당해요</li>
           </ul>
+          <p class="where pop">☁️ EC2의 Web 서버가 이 화면을 보내 줘요. 지하 층에 갈 일이 있으면 Web 서버가 대신 전달해요.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 4. 게임 규칙 -->
-  <section class="slide">
-    <div class="card back">
+  <!-- 지하 1층 규칙 -->
+  <section class="room t-stone back" data-id="back" data-c="4" data-r="4" data-name="지하 1층 · 규칙" data-icon="⚙️">
+    <div class="card">
+      <div class="place pop">📍 3-Tier 탑 지하 1층</div>
       <div class="role">
-        <div class="big-ic pop">⚙️</div>
+        <div class="big pop">⚙️</div>
         <div>
           <h2 class="pop">게임 규칙 <small>백엔드 · 식당의 주방</small></h2>
           <p class="one pop">게임의 심판 역할</p>
           <ul class="items">
-            <li class="pop">화살마다 바람의 세기와 방향을 정해요. 가끔 폭풍이나 돌풍도 일으켜요</li>
+            <li class="pop">화살마다 바람의 방향, 세기, 돌풍 박자를 정해요. 가끔 폭풍도 일으켜요</li>
             <li class="pop">화살이 맞은 위치를 보고 점수를 매겨요. 폭풍 속에서 맞히면 2배!</li>
             <li class="pop">점수에 맞춰 코치가 할 대사를 골라요</li>
             <li class="pop">게임이 끝나면 내 순위를 알려 줘요</li>
           </ul>
+          <p class="where pop">☁️ 같은 EC2 안의 App 서버. 인터넷에서는 바로 들어올 수 없어요.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 5. 기록 보관 -->
-  <section class="slide">
-    <div class="card db">
+  <!-- 지하 2층 기록 -->
+  <section class="room t-deep db" data-id="db" data-c="4" data-r="5" data-name="지하 2층 · 기록" data-icon="🗄️">
+    <div class="card">
+      <div class="place pop">📍 3-Tier 탑 지하 2층</div>
       <div class="role">
-        <div class="big-ic pop">🗄️</div>
+        <div class="big pop">🗄️</div>
         <div>
           <h2 class="pop">기록 보관 <small>데이터베이스 · 식당의 창고</small></h2>
           <p class="one pop">잊으면 안 되는 것을 저장하는 곳</p>
@@ -194,33 +403,35 @@ body.cinema .nav, body.cinema #dots, body.cinema #count { opacity:0; pointer-eve
             <li class="pop">순위표 (사람마다 가장 잘한 점수로)</li>
             <li class="pop">코치가 하는 대사 모음</li>
           </ul>
+          <p class="where pop">☁️ 같은 EC2 안의 DB 서버와 기록 파일. 지하 1층(규칙)만 들어올 수 있어요.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 6. 왜 나눴나 -->
-  <section class="slide">
-    <div class="card why">
-      <h2 class="pop">왜 나눴나요?</h2>
-      <ul class="items">
-        <li class="pop"><b>⚖️ 심판과 선수를 따로 둬요</b>점수는 화면이 아니라 백엔드가 매기고, 기록은 데이터베이스만 가지고 있어요.</li>
-        <li class="pop"><b>🔧 고치기 쉬워요</b>화면을 꾸밀 때는 화면만, 규칙을 바꿀 때는 규칙만 고치면 돼요.</li>
-        <li class="pop"><b>🔒 안전해요</b>인터넷에는 화면으로 들어오는 문 하나만 열려 있고, 백엔드와 데이터베이스는 밖에서 바로 들어올 수 없어요.</li>
-      </ul>
+  <!-- 팀 -->
+  <section class="room t-camp" data-id="team" data-c="3" data-r="5" data-name="팀 캠프" data-icon="🏕️">
+    <div class="card">
+      <div class="place pop">📍 팀 캠프</div>
+      <h2 class="pop">만든 사람들 <small>부경대 AI Agent 심화 과정 5팀</small></h2>
+      <!-- 팀원 이름과 맡은 일을 채워 주세요 -->
+      <table class="team pop">
+        <tr><th>팀원</th><th>맡은 일</th></tr>
+        <tr><td>(이름)</td><td>(맡은 일)</td></tr>
+        <tr><td>(이름)</td><td>(맡은 일)</td></tr>
+        <tr><td>(이름)</td><td>(맡은 일)</td></tr>
+      </table>
       <div class="pop" style="text-align:center">
-        <a class="cta" href="http://44.202.60.70">직접 쏴 보기</a>
-        <div class="hint">부경대 AI Agent 심화 과정 5팀 · AWS EC2에서 서비스 중</div>
+        <!-- EC2를 다시 시작하면 주소가 바뀌니 배포 전에 확인하세요 -->
+        <a class="cta" href="http://44.202.60.70">🏹 직접 쏴 보기</a>
       </div>
     </div>
   </section>
 
 </div>
 
-<button class="nav" id="prev" aria-label="이전 슬라이드">◀</button>
-<button class="nav" id="next" aria-label="다음 슬라이드">▶</button>
-<div id="dots"></div>
-<div id="count"></div>
+<div id="areaTitle"></div>
+<nav id="minimap" aria-label="지도"><div class="title">🗺️ 양궁장 마을</div><div class="grid"></div><div class="keys">← ↑ ↓ → 로 이동</div></nav>
 
 <script>
 // ===== 히어로 시네마틱: 조준 → 발사 → 슬로 모션 명중 → 타이틀 =====
@@ -689,47 +900,96 @@ const hero = (() => {
   };
 })();
 
-// ===== 슬라이드 넘기기 =====
-const deck = document.getElementById('deck');
-const slides = [...deck.children];
-const dots = document.getElementById('dots');
-let cur = 0;
-slides.forEach((_, i) => {
+
+
+// ===== 지도 이동: 방향키, 표지판, 미니맵, 밀어서 넘기기 =====
+const world = document.getElementById('world');
+const rooms = [...document.querySelectorAll('.room')].map((el) => ({
+  el, id: el.dataset.id, c: +el.dataset.c, r: +el.dataset.r, name: el.dataset.name, icon: el.dataset.icon,
+}));
+const at = (c, r) => rooms.find((m) => m.c === c && m.r === r);
+const DIRS = { right: [1, 0, '▶'], left: [-1, 0, '◀'], down: [0, 1, '▼'], up: [0, -1, '▲'] };
+const visited = new Set();
+let cur = rooms[0];
+
+rooms.forEach((m) => {
+  m.el.style.setProperty('--c', m.c); m.el.style.setProperty('--r', m.r);
+  m.exits = {};
+  for (const [dir, [dc, dr, arrow]] of Object.entries(DIRS)) {
+    const next = at(m.c + dc, m.r + dr);
+    if (!next) continue;
+    m.exits[dir] = next;
+    const path = document.createElement('div'); path.className = 'path ' + dir; m.el.prepend(path);
+    const b = document.createElement('button');
+    b.className = 'exit ' + dir;
+    b.textContent = dir === 'left' || dir === 'up' ? `${arrow} ${next.name}` : `${next.name} ${arrow}`;
+    b.setAttribute('aria-label', next.name + '(으)로 이동');
+    b.onclick = () => go(next);
+    m.el.appendChild(b);
+  }
+});
+
+// 미니맵: 방문하지 않은 곳은 ? 로 가림
+const maxC = Math.max(...rooms.map((m) => m.c)), maxR = Math.max(...rooms.map((m) => m.r));
+const grid = document.querySelector('#minimap .grid');
+grid.style.gridTemplateColumns = `repeat(${maxC + 1}, auto)`;
+const tiles = new Map();
+for (let r = 0; r <= maxR; r++) for (let c = 0; c <= maxC; c++) {
+  const m = at(c, r);
+  if (!m) { const e = document.createElement('div'); e.className = 'empty'; grid.appendChild(e); continue; }
   const b = document.createElement('button');
-  b.setAttribute('aria-label', (i + 1) + '번 슬라이드');
-  b.onclick = () => go(i);
-  dots.appendChild(b);
-});
-function go(i) {
-  cur = Math.max(0, Math.min(slides.length - 1, i));
-  deck.style.transform = 'translateX(' + (-100 * cur) + '%)';
-  slides.forEach((s, k) => s.classList.toggle('active', k === cur));
-  [...dots.children].forEach((d, k) => d.classList.toggle('on', k === cur));
-  document.getElementById('prev').disabled = cur === 0;
-  document.getElementById('next').disabled = cur === slides.length - 1;
-  document.getElementById('count').textContent = (cur + 1) + ' / ' + slides.length;
-  hero.setActive(cur === 0);
-  history.replaceState(null, '', '#' + (cur + 1));
+  b.title = m.name; b.setAttribute('aria-label', m.name);
+  b.onclick = () => go(m);
+  grid.appendChild(b); tiles.set(m, b);
 }
-document.getElementById('prev').onclick = () => go(cur - 1);
-document.getElementById('next').onclick = () => go(cur + 1);
+function drawMap() {
+  for (const [m, b] of tiles) {
+    const seen = visited.has(m);
+    b.className = (m === cur ? 'here' : '') + (seen ? '' : ' fog');
+    b.textContent = seen ? m.icon : '?';
+  }
+}
+
+const areaTitle = document.getElementById('areaTitle');
+let titleTimer = 0;
+function go(m, instant) {
+  if (!m) return;
+  cur = m; visited.add(m);
+  if (instant) world.style.transition = 'none';
+  world.style.transform = `translate(${-m.c * 100}%, ${-m.r * 100}%)`;
+  if (instant) { void world.offsetWidth; world.style.transition = ''; }
+  rooms.forEach((x) => x.el.classList.toggle('active', x === m));
+  drawMap();
+  history.replaceState(null, '', '#' + m.id);
+  hero.setActive(m.id === 'hero');
+  clearTimeout(titleTimer);
+  areaTitle.classList.remove('show');
+  if (m.id !== 'hero') {
+    areaTitle.textContent = `${m.icon} ${m.name}`;
+    titleTimer = setTimeout(() => { areaTitle.classList.add('show'); titleTimer = setTimeout(() => areaTitle.classList.remove('show'), 1800); }, 450);
+  }
+}
+const order = rooms;   // 스페이스바로 이야기 순서대로 이동
 addEventListener('keydown', (e) => {
-  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(cur + 1); }
-  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
-  if (e.key === 'Home') go(0);
-  if (e.key === 'End') go(slides.length - 1);
+  const map = { ArrowRight: 'right', ArrowLeft: 'left', ArrowDown: 'down', ArrowUp: 'up' };
+  if (map[e.key]) { e.preventDefault(); go(cur.exits[map[e.key]]); return; }
+  if (e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(order[order.indexOf(cur) + 1]); }
+  if (e.key === 'PageUp') { e.preventDefault(); go(order[order.indexOf(cur) - 1]); }
+  if (e.key === 'Home') go(order[0]);
 });
-// 휴대폰: 좌우로 밀어서 넘기기
+// 휴대폰: 밀어서 이동 (왼쪽으로 밀면 오른쪽 방으로)
 let sx = null, sy = 0;
 addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
 addEventListener('touchend', (e) => {
   if (sx === null) return;
   const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(cur + (dx < 0 ? 1 : -1));
   sx = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 60) return;
+  if (Math.abs(dx) > Math.abs(dy)) go(cur.exits[dx < 0 ? 'right' : 'left']);
+  else go(cur.exits[dy < 0 ? 'down' : 'up']);
 });
-// 주소 끝의 #번호로 바로 열기 (예: index.html#3)
-go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+// 주소 끝의 #방이름으로 바로 열기 (예: index.html#tower)
+go(rooms.find((m) => '#' + m.id === location.hash) || rooms[0], true);
 </script>
 </body>
 </html>
