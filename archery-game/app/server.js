@@ -5,7 +5,22 @@ import crypto from 'node:crypto';
 const PORT = process.env.APP_PORT || 3000;
 const DB = process.env.DB_URL || 'http://localhost:4000';
 const SHOTS = 3;
-const rounds = new Map(); // roundId -> { player, winds, shots, createdAt }
+// GAME_DEBUG=1 일 때만 클라이언트가 폭풍/돌풍을 강제로 켤 수 있음 (테스트용)
+const DEBUG = process.env.GAME_DEBUG === '1';
+const rounds = new Map(); // roundId -> { player, winds, events, shots, createdAt }
+
+const r1 = (x) => Math.round(x * 10) / 10;
+const rand = (a, b) => a + Math.random() * (b - a);
+// 화살마다 바람과 이벤트를 정함. +는 오른쪽
+// - 폭풍(약 10%): 10~18 m/s, 명중하면 점수 2배
+// - 돌풍 예고(약 35%): 그중 70%는 발사 순간 바람이 1.5~3 m/s 바뀜 (나머지는 예고만)
+function makeShot(force = {}) {
+  const sign = Math.random() < 0.5 ? -1 : 1;
+  if (force.storm || Math.random() < 0.1) return { wind: r1(sign * rand(10, 18)), storm: true, warn: false, gust: 0 };
+  const warn = !!force.gust || Math.random() < 0.35;
+  const gust = warn && (force.gust || Math.random() < 0.7) ? r1((Math.random() < 0.5 ? -1 : 1) * rand(1.5, 3)) : 0;
+  return { wind: r1(rand(-5, 5)), storm: false, warn, gust };
+}
 
 const dbCall = async (path, opts = {}) => {
   const r = await fetch(DB + path, {
@@ -50,13 +65,15 @@ http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && url.pathname === '/api/round/start') {
-      const { nickname } = await readBody(req);
+      const { nickname, force } = await readBody(req);
       const p = await dbCall('/players?nickname=' + encodeURIComponent(nickname || ''));
       if (p.status !== 200) return send(res, 404, { error: '닉네임을 먼저 등록해 주세요.' });
-      const winds = Array.from({ length: SHOTS }, () => Math.round((Math.random() * 10 - 5) * 10) / 10); // -5~5 m/s, +는 오른쪽
+      const f = DEBUG && force && typeof force === 'object' ? { storm: !!force.storm, gust: !!force.gust } : {};
+      const events = Array.from({ length: SHOTS }, () => makeShot(f));
+      const winds = events.map((e) => e.wind);
       const roundId = crypto.randomUUID();
-      rounds.set(roundId, { player: p.data, winds, shots: [], createdAt: Date.now() });
-      return send(res, 201, { roundId, winds, shots: SHOTS });
+      rounds.set(roundId, { player: p.data, winds, events, shots: [], createdAt: Date.now() });
+      return send(res, 201, { roundId, winds, events, shots: SHOTS });
     }
 
     const m = url.pathname.match(/^\/api\/round\/([\w-]+)\/shot$/);
@@ -66,9 +83,11 @@ http.createServer(async (req, res) => {
       if (round.shots.length >= SHOTS) return send(res, 400, { error: '이미 끝난 라운드예요.' });
       const { dx, dy } = await readBody(req);
       if (typeof dx !== 'number' || typeof dy !== 'number' || !isFinite(dx) || !isFinite(dy)) return send(res, 400, { error: '잘못된 요청' });
-      const points = pointsFor(Math.hypot(dx, dy));
+      const base = pointsFor(Math.hypot(dx, dy));
+      const storm = round.events[round.shots.length].storm;
+      const points = storm ? base * 2 : base;   // 폭풍 보너스
       round.shots.push(points);
-      const taunt = (await dbCall('/taunts/random?tier=' + tierFor(points))).data.text;
+      const taunt = (await dbCall('/taunts/random?tier=' + tierFor(base))).data.text;
       const total = round.shots.reduce((a, b) => a + b, 0);
       const done = round.shots.length === SHOTS;
       let rank = null, leaderboard = null, finalTaunt = null;
@@ -81,7 +100,12 @@ http.createServer(async (req, res) => {
         finalTaunt = (await dbCall('/taunts/random?tier=' + ft)).data.text;
         rounds.delete(m[1]);
       }
-      return send(res, 200, { points, total, taunt, done, rank, leaderboard, finalTaunt });
+      return send(res, 200, { points, base, storm, total, taunt, done, rank, leaderboard, finalTaunt });
+    }
+
+    // 자동 시연용: 저장 없이 바람/이벤트만 생성
+    if (req.method === 'GET' && url.pathname === '/api/demo/events') {
+      return send(res, 200, { events: Array.from({ length: SHOTS }, () => makeShot()) });
     }
 
     // 자동 시연용: 점수 저장 없이 대사만 조회

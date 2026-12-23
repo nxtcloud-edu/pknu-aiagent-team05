@@ -80,6 +80,36 @@ export function crack() {
   noise('highpass', 2500, 0.8, t, 0.001, 0.6, 0.12);
   noise('bandpass', 700, 2, t + 0.01, 0.002, 0.4, 0.2);
 }
+// 심장 소리 (쿵-쿵)
+export function heartbeat(k = 0.5) {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  tone('sine', 70, 40, t, 0.01, 0.5 + k * 0.4, 0.14);
+  tone('sine', 60, 35, t + 0.18, 0.01, 0.3 + k * 0.3, 0.16);
+}
+// 돌풍: 휙 지나가는 바람
+export function gust() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  const f = noise('bandpass', 500, 1, t, 0.15, 0.45, 0.6);
+  f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(1800, t + 0.5);
+}
+// 폭풍 바람 소리 (계속 재생, level 0이면 꺼짐)
+let windNode = null;
+export function stormWind(level) {
+  if (!ready()) return;
+  if (!windNode) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700; f.Q.value = 1.5;
+    const g = ctx.createGain(); g.gain.value = 0;
+    const lfo = ctx.createOscillator(), lg = ctx.createGain();
+    lfo.frequency.value = 0.4; lg.gain.value = 350; lfo.connect(lg); lg.connect(f.frequency);
+    s.connect(f); f.connect(g); g.connect(master); s.start(); lfo.start();
+    windNode = g;
+  }
+  windNode.gain.setTargetAtTime(level * 0.5, ctx.currentTime, 0.3);
+}
+
 // 점수 카운트업
 export function tick(i = 0) {
   if (!ready()) return;

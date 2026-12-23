@@ -24,10 +24,14 @@
     <div class="label">🍃 바람</div>
     <div class="wind-row"><span id="windArrow">➜</span><b id="windVal">0.0</b><small>m/s</small></div>
     <div id="windPips"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="gustWarn" class="hidden">⚠ 돌풍 주의</div>
   </div>
+  <div id="stormBanner" class="hidden">🌪️ 폭풍 경보! <small>맞히면 점수 2배</small></div>
+  <div id="clutch" class="hidden"></div>
   <div id="crosshair"></div>
+  <div class="panel" id="breathWrap"><span>숨</span><div id="breath"><div id="breathFill"></div></div></div>
   <div class="panel" id="powerWrap"><span>힘</span><div id="power"><div id="powerFill"></div></div></div>
-  <div id="hint">마우스로 조준 · 클릭을 꾹 눌렀다 떼면 발사! <small>(게이지를 꽉 채우면 가장 정확해요)</small></div>
+  <div id="hint">마우스로 조준 · 클릭을 꾹 눌렀다 떼면 발사! · <b>Shift</b>를 누르고 있으면 숨을 참아 흔들림이 줄어요</div>
   <div id="popup"></div>
   <div id="npc" class="hidden">
     <div class="nametag">구리 코치</div>

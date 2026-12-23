@@ -15,6 +15,10 @@ const MAX_YAW = 0.2, MAX_PITCH_UP = 0.2, MAX_PITCH_DOWN = 0.08;
 const COMP = Math.atan((0.5 * GRAVITY * (-TARGET_Z / V_MAX) ** 2) / -TARGET_Z);
 const SLOWMO = 0.4;             // 화살 비행 중 시간 배율
 const IDLE_MS = 15000;          // 이 시간 동안 입력이 없으면 자동 시연
+const YAW_STORM = 0.4;          // 폭풍일 때 좌우 조준 한계 (18 m/s 바람도 보정 가능)
+const SWAY = 0.008;             // 조준 흔들림 크기 (rad)
+const BREATH_TIME = 2.5;        // 숨을 끝까지 참을 수 있는 시간 (초)
+const BREATH_RECOVER = 2;       // 숨 게이지가 다 차는 시간 (초)
 const HITSTOP = 0.3;            // 10점 명중 시 슬로모션 길이 (초, 실제 시간)
 const HITSTOP_SCALE = 0.15;     // 슬로모션 중 시간 배율
 // 이미 꽂힌 화살과 이 거리(m) 안에 맞으면 화살 쪼개기. 주소에 ?robin 을 붙이면 판정을 크게 넓혀 테스트하기 쉽게 함
@@ -23,6 +27,7 @@ const ROBIN_M = location.search.includes('robin') ? 0.5 : 0.06;
 const $ = (id) => document.getElementById(id);
 const hud = $('hud'), nickScreen = $('nickScreen'), resultScreen = $('resultScreen');
 const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const tmp = new THREE.Vector3(), dirV = new THREE.Vector3(), rightV = new THREE.Vector3();
 
 // ---------- 게임 상태 ----------
@@ -34,13 +39,15 @@ const S = {
   camPos: new THREE.Vector3(0, 2.4, 3.5), camLook: new THREE.Vector3(0, 1.4, TARGET_Z),
   goalPos: new THREE.Vector3(0, 2.4, 3.5), goalLook: new THREE.Vector3(0, 1.4, TARGET_Z), lerp: 0.05, goalFov: 55, shake: 0,
   slowT: 0, shownTotal: 0, debris: [],
+  events: [], ev: { storm: false, warn: false, gust: 0 }, yawMax: MAX_YAW,
+  sway: { x: 0, y: 0 }, swayAmp: 1, breath: 1, out: false, holdKey: false, clutch: false, beatT: 0, leafT: 0,
 };
 const npcState = { react: 0, mood: 'laugh' };
 if (location.search.includes('debug')) window.__S = S;   // 점검 스크립트용
 
 const aimDir = (extra = 0) => {
-  const yaw = (S.mouse.x - 0.5) * 2 * MAX_YAW;
-  const pitch = THREE.MathUtils.lerp(-MAX_PITCH_DOWN, MAX_PITCH_UP, 1 - S.mouse.y) + extra;
+  const yaw = (S.mouse.x - 0.5) * 2 * S.yawMax + S.sway.x;
+  const pitch = THREE.MathUtils.lerp(-MAX_PITCH_DOWN, MAX_PITCH_UP, 1 - S.mouse.y) + extra + S.sway.y;
   return new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).normalize();
 };
 
@@ -94,8 +101,9 @@ function renderWind(w) {
 // fx: { perfect, robin } 연출 종류
 function showPopup(p, fx = {}) {
   const el = $('popup');
-  let title = p === 0 ? '빗나감…' : p === 10 ? '명중! 10점' : `${p}점!`, sub = '', cls = p === 0 ? 'miss' : p >= 9 ? 'gold' : 'hit';
-  if (fx.perfect) { title = 'PERFECT!'; sub = '정중앙 10점'; cls = 'perfect'; }
+  let title = p === 0 ? '빗나감…' : p === 10 && !fx.storm ? '명중! 10점' : `${p}점!`, sub = '', cls = p === 0 ? 'miss' : p >= 9 ? 'gold' : 'hit';
+  if (fx.perfect) { title = 'PERFECT!'; sub = fx.storm ? '정중앙 · 🌪️ 폭풍 x2 = 20점' : '정중앙 10점'; cls = 'perfect'; }
+  else if (fx.storm && p > 0) sub = `🌪️ 폭풍 보너스 x2`;
   if (fx.robin) { sub = (sub ? sub + ' · ' : `${p}점 · `) + '🏹 로빈후드! 화살을 쪼갰다'; if (!fx.perfect) cls += ' robin'; }
   el.textContent = title;
   if (sub) { const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); }
@@ -145,6 +153,7 @@ $('againBtn').onclick = () => { resultScreen.classList.add('hidden'); startRound
 $('changeBtn').onclick = () => { goNick(); $('nickInput').value = ''; };
 function goNick() {
   S.session++;
+  endShotUi();
   resultScreen.classList.add('hidden'); hud.classList.add('hidden'); hideNpc();
   nickScreen.classList.remove('hidden');
   S.state = 'nick';
@@ -157,25 +166,75 @@ function clearArrows() {
 }
 async function startRound() {
   S.session++;
-  const r = await api('/api/round/start', { nickname: S.nick });
+  // ?storm / ?gust: 서버를 GAME_DEBUG=1 로 띄웠을 때만 적용되는 테스트용 강제 이벤트
+  const force = { storm: location.search.includes('storm'), gust: location.search.includes('gust') };
+  const r = await api('/api/round/start', { nickname: S.nick, force });
   if (!r.ok) { alert(r.data.error || '라운드를 시작할 수 없어요.'); return; }
-  Object.assign(S, { roundId: r.data.roundId, winds: r.data.winds, shot: 0, total: 0, results: [null, null, null] });
+  Object.assign(S, { roundId: r.data.roundId, winds: r.data.winds, events: r.data.events, shot: 0, total: 0, results: [null, null, null] });
   clearArrows(); setTotal(0);
   hud.classList.remove('hidden');
   $('hudNick').textContent = S.nick;
   nextShot();
 }
 
+// 마지막 화살: 리더보드 기준으로 몇 점이면 몇 위인지 (서버 순위 = 내 점수보다 높은 최고점 수 + 1)
+function clutchText(board, total, storm) {
+  const maxPts = storm ? 20 : 10;
+  for (let r = 1; r <= board.length; r++) {
+    const need = board[r - 1].best - total;
+    if (need > maxPts) continue;
+    if (need <= 0) return `${r}위 확보! 10점이면 더 높이~`;
+    return storm ? `${Math.ceil(need / 2)}점 이상(폭풍 x2)이면 ${r}위!` : `${need}점 이상이면 ${r}위!`;
+  }
+  return board.length ? '마지막 화살! 집중해!' : '첫 기록에 도전! 마지막 화살!';
+}
+const CLUTCH_MS = 3000;   // 안내 문구가 보이는 시간 (심장 소리와 붉은 테두리는 쏠 때까지 유지)
+let clutchTimer = 0;
+async function showClutch(session) {
+  S.clutch = true; S.beatT = 0;
+  document.body.classList.add('clutch');
+  const el = $('clutch');
+  el.textContent = '마지막 화살!'; el.classList.remove('hidden', 'fade');
+  if (!S.demo) {
+    const r = await api('/api/leaderboard');
+    if (session !== S.session || !S.clutch) return;
+    if (r.ok) el.textContent = '🔥 ' + clutchText(r.data, S.total, S.ev.storm);
+  }
+  clearTimeout(clutchTimer);
+  clutchTimer = setTimeout(() => el.classList.add('fade'), CLUTCH_MS);
+}
+function hideClutch() {
+  S.clutch = false; clearTimeout(clutchTimer);
+  document.body.classList.remove('clutch'); $('clutch').classList.add('hidden');
+}
+
 function nextShot() {
-  S.wind = S.winds[S.shot];
+  S.ev = S.events[S.shot] || { wind: S.winds[S.shot], storm: false, warn: false, gust: 0 };
+  S.wind = S.ev.wind;
+  S.yawMax = S.ev.storm ? YAW_STORM : MAX_YAW;
+  Object.assign(S, { breath: 1, out: false, swayAmp: 1, sway: { x: 0, y: 0 } });
   renderWind(S.wind);
   hideNpc();
   $('powerFill').style.width = '0%';
   $('hint').classList.toggle('hidden', S.demo);
+  $('stormBanner').classList.toggle('hidden', !S.ev.storm);
+  document.body.classList.toggle('storm', S.ev.storm);
+  $('gustWarn').classList.toggle('hidden', !S.ev.warn);
+  if (S.ev.storm) { sfx.stormWind(1); sfx.gust(); }
+  if (S.shot === 2) showClutch(S.session); else hideClutch();
   S.state = 'aim'; S.lerp = 0.08;
   renderChips();
   if (S.demo) botShoot();
 }
+function endShotUi() {
+  hideClutch();
+  $('stormBanner').classList.add('hidden'); document.body.classList.remove('storm', 'holding');
+  sfx.stormWind(0);
+}
+
+addEventListener('keydown', (e) => { if (e.key === 'Shift') S.holdKey = true; });
+addEventListener('keyup', (e) => { if (e.key === 'Shift') S.holdKey = false; });
+addEventListener('blur', () => { S.holdKey = false; });
 
 addEventListener('mousemove', (e) => { if (S.demo) return; S.mouse.x = e.clientX / innerWidth; S.mouse.y = e.clientY / innerHeight; });
 addEventListener('mousedown', (e) => {
@@ -201,6 +260,14 @@ function fire(power) {
   scene.add(S.arrow);
   Object.assign(S, { flightT: 0, resolved: false, missT: 0, trailT: 0 });
   $('powerFill').style.width = '0%';
+  hideClutch();
+  $('gustWarn').classList.add('hidden');
+  document.body.classList.remove('holding');
+  if (S.ev.gust) {   // 돌풍: 쏘는 순간 바람이 바뀜
+    S.wind = Math.round((S.wind + S.ev.gust) * 10) / 10;
+    renderWind(S.wind); sfx.gust();
+    const w = $('hudWind'); w.classList.remove('gusted'); void w.offsetWidth; w.classList.add('gusted');
+  }
   S.state = 'flying';
 }
 
@@ -289,20 +356,23 @@ async function landed(dx, dy, hit) {
   if (session !== S.session) return;
   if (!r.ok) { alert(r.data.error || '오류가 발생했어요.'); return; }
   const d = r.data;
-  if (d.points !== 10) fx.perfect = false;   // 서버 점수 기준
+  const base = d.base ?? d.points;
+  fx.storm = !!d.storm;
+  if (base !== 10) fx.perfect = false;   // 서버 점수 기준
   S.total = d.total; S.results[S.shot] = d.points;
   renderChips();
   showPopup(d.points, fx);
   if (hit && d.points > 0) burst(hit, d.points);
-  if (hit && d.points === 10) { sparkle(hit, fx.perfect ? 60 : 40); sfx.ding(fx.perfect); }
-  if (fx.perfect || fx.robin) sfx.cheer();
+  if (hit && base === 10) { sparkle(hit, fx.perfect ? 60 : 40); sfx.ding(fx.perfect); }
+  if (fx.perfect || fx.robin || (fx.storm && base > 0)) sfx.cheer();
   setTimeout(() => flyScore(d.points, d.total, session), 700);
   await sleep(hit ? 1200 : 500);
   if (session !== S.session) return;
   twoShot();                // 2단계: 과녁 + NPC
+  endShotUi();
   await sleep(450);
   if (session !== S.session) return;
-  showNpc(d.taunt, d.points);
+  showNpc(d.taunt, base);
   await sleep(d.done ? 2600 : 2900);
   if (session !== S.session) return;
   if (d.done) { hideNpc(); return S.demo ? demoRound() : showResult(d); }
@@ -313,7 +383,8 @@ async function landed(dx, dy, hit) {
 function showResult(d) {
   S.state = 'result';
   $('resultTitle').textContent = `${S.nick}님의 결과`;
-  $('resultScore').innerHTML = `${d.total}<small> / 30점</small>`;
+  const stormed = S.events.some((e) => e.storm);
+  $('resultScore').innerHTML = `${Number(d.total)}<small>${stormed ? '점 (🌪️ 폭풍 보너스 포함)' : ' / 30점'}</small>`;
   $('resultRank').textContent = `현재 ${d.rank}위!`;
   $('resultNpcBubble').textContent = d.finalTaunt || '';
   const board = $('board'); board.innerHTML = '';
@@ -337,9 +408,13 @@ function startDemo() {
   $('hudNick').textContent = '데모 플레이';
   demoRound();
 }
-function demoRound() {
+async function demoRound() {
+  const session = S.session;
   clearArrows();
-  S.winds = Array.from({ length: 3 }, () => Math.round((Math.random() * 10 - 5) * 10) / 10);
+  const r = await api('/api/demo/events');
+  if (session !== S.session || !S.demo) return;
+  S.events = r.ok ? r.data.events : [0, 0, 0].map(() => ({ wind: 0, storm: false, warn: false, gust: 0 }));
+  S.winds = S.events.map((e) => e.wind);
   Object.assign(S, { shot: 0, total: 0, results: [null, null, null] });
   setTotal(0);
   nextShot();
@@ -357,7 +432,7 @@ function botShoot() {
   const driftM = 0.5 * S.wind * WIND_FACTOR * 0.25;        // 바람에 밀리는 거리(대략)
   const yaw = -Math.atan(driftM / -TARGET_Z) + gauss() * 0.03;
   const pitch = gauss() * 0.025;
-  S.botGoal = { x: 0.5 + yaw / (2 * MAX_YAW), y: 1 - (pitch + MAX_PITCH_DOWN) / (MAX_PITCH_UP + MAX_PITCH_DOWN) };
+  S.botGoal = { x: 0.5 + yaw / (2 * S.yawMax), y: 1 - (pitch + MAX_PITCH_DOWN) / (MAX_PITCH_UP + MAX_PITCH_DOWN) };
   setTimeout(() => {
     if (session !== S.session || S.state !== 'aim') return;
     S.charging = true; S.chargeStart = performance.now();
@@ -366,9 +441,10 @@ function botShoot() {
 }
 async function demoShot(dx, dy) {
   const d = Math.hypot(dx, dy);
-  const points = d >= 1 ? 0 : 10 - Math.floor(d * 10);
-  const r = await api('/api/taunt?points=' + points);
-  return { ok: true, data: { points, total: S.total + points, taunt: r.data.taunt || '', done: S.shot === 2 } };
+  const base = d >= 1 ? 0 : 10 - Math.floor(d * 10);
+  const storm = !!S.ev.storm, points = storm ? base * 2 : base;
+  const r = await api('/api/taunt?points=' + base);
+  return { ok: true, data: { points, base, storm, total: S.total + points, taunt: r.data.taunt || '', done: S.shot === 2 } };
 }
 const onInput = () => { lastInput = performance.now(); if (S.demo) stopDemo(); };
 ['mousedown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, onInput, true));
@@ -389,7 +465,11 @@ function animateNpc(t, dt) {
 function animateWindFlag(t) {
   const w = S.state === 'nick' ? 2.5 : S.wind;
   const st = Math.min(1, Math.abs(w) / 5);
-  windFlag.rotation.set(0, (w >= 0 ? 0 : Math.PI) + Math.sin(t * (4 + st * 6)) * 0.18 * (0.3 + st), -(1 - st) * 1.15 + Math.sin(t * 3) * 0.04);
+  const storm = S.state !== 'nick' && S.ev.storm;
+  const freq = 4 + st * 6 + (storm ? 14 : 0), amp = 0.18 * (0.3 + st) * (storm ? 2.2 : 1);
+  // 돌풍 예고: 조준 중에 불규칙하게 홱홱 꺾임
+  const twitch = S.state === 'aim' && S.ev.warn ? Math.max(0, Math.sin(t * 2.3) * Math.sin(t * 5.1)) * Math.sin(t * 31) * 0.9 : 0;
+  windFlag.rotation.set(0, (w >= 0 ? 0 : Math.PI) + Math.sin(t * freq) * amp + twitch, -(1 - st) * 1.15 + Math.sin(t * 3) * 0.04 + twitch * 0.3);
 }
 
 let last = performance.now();
@@ -399,7 +479,22 @@ function loop(now) {
   const t = now / 1000;
   const realDt = dt;
   if (S.slowT > 0) { S.slowT -= realDt; dt *= HITSTOP_SCALE; }   // 10점 히트스톱
-  clouds.forEach((c) => { c.position.x += c.userData.speed * dt; if (c.position.x > 120) c.position.x = -120; });
+  const storming = S.ev.storm && (S.state === 'aim' || S.state === 'flying' || S.state === 'closeup');
+  const cloudK = storming ? Math.sign(S.wind) * 12 : 1;
+  clouds.forEach((c) => {
+    c.position.x += c.userData.speed * cloudK * dt;
+    if (c.position.x > 120) c.position.x = -120; else if (c.position.x < -120) c.position.x = 120;
+  });
+  if (storming) {   // 폭풍: 나뭇잎이 바람 방향으로 날아감
+    S.leafT -= dt;
+    while (S.leafT <= 0) {
+      S.leafT += 0.04;
+      const from = -Math.sign(S.wind) * 9;
+      emit('conf', pick([0x5cc46a, 0x4db35b, 0xa5d86b, 0xffb3c6]),
+        new THREE.Vector3(from + rand(-2, 2), rand(0.5, 4), rand(-3, -22)),
+        new THREE.Vector3(S.wind * rand(0.9, 1.4), rand(1, 3), rand(-1, 1)), rand(0.05, 0.09), rand(1.2, 2));
+    }
+  }
   animateWindFlag(t);
   animateNpc(t, dt);
   updateFx(dt);
@@ -420,6 +515,25 @@ function loop(now) {
     if (S.demo) {
       S.mouse.x += (S.botGoal.x - S.mouse.x) * 0.05;
       S.mouse.y += (S.botGoal.y - S.mouse.y) * 0.05;
+    }
+    // 숨 참기: 누르는 동안 흔들림 감소, 게이지가 바닥나면 절반 찰 때까지 손이 떨림
+    const holding = !S.out && (S.demo ? S.charging : S.holdKey) && S.breath > 0;
+    if (holding) { S.breath = Math.max(0, S.breath - realDt / BREATH_TIME); if (S.breath === 0) S.out = true; }
+    else { S.breath = Math.min(1, S.breath + realDt / BREATH_RECOVER); if (S.out && S.breath >= 0.5) S.out = false; }
+    const mult = S.out ? 2.5 : holding ? 0.15 : 1;
+    S.swayAmp += (mult - S.swayAmp) * Math.min(1, realDt * 6);
+    const A = SWAY * (S.ev.storm ? 2 : 1) * S.swayAmp;
+    S.sway.x = A * (Math.sin(t * 1.3) + 0.5 * Math.sin(t * 2.9 + 1)) + (S.out ? (Math.random() - 0.5) * A * 0.8 : 0);
+    S.sway.y = A * 0.7 * (Math.sin(t * 1.7 + 2) + 0.5 * Math.sin(t * 3.3));
+    $('breathFill').style.width = S.breath * 100 + '%';
+    $('breathWrap').classList.toggle('holding', holding);
+    $('breathWrap').classList.toggle('out', S.out);
+    document.body.classList.toggle('holding', holding);
+    // 마지막 화살: 심장 소리 (당기는 중엔 빨라짐)
+    if (S.clutch) {
+      S.beatT -= realDt;
+      if (S.beatT <= 0) { S.beatT = S.charging ? 0.5 : 0.9; sfx.heartbeat(S.charging ? 1 : 0.5); }
+      $('clutch').classList.toggle('fast', S.charging);
     }
     S.goalPos.copy(EYE); S.goalLook.copy(EYE).addScaledVector(aimDir(), 20);
     S.goalFov = 60; S.lerp = Math.min(0.3, S.lerp + 0.01);

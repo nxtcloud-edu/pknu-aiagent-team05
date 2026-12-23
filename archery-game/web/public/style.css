@@ -66,7 +66,43 @@ button.ghost:active { box-shadow: 0 2px 0 #e08a3c; }
 #hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 18px; border-radius: 999px; background: rgba(255,250,235,.92);
   font-size: 17px; white-space: nowrap; box-shadow: 0 3px 0 #e6d3a8; transition: opacity .2s; }
 #hint small { color: #a08865; }
-body:not([data-state="aim"]) #crosshair, body:not([data-state="aim"]) #powerWrap, body:not([data-state="aim"]) #hint { opacity: 0; }
+body:not([data-state="aim"]) #crosshair, body:not([data-state="aim"]) #powerWrap, body:not([data-state="aim"]) #hint,
+body:not([data-state="aim"]) #breathWrap { opacity: 0; }
+
+/* 숨 참기 게이지 */
+#breathWrap { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 14px; transition: opacity .2s; }
+#breathWrap span { font-size: 16px; color: #8a6d4c; }
+#breath { width: min(200px, 40vw); height: 12px; border-radius: 999px; background: #efe4c8; overflow: hidden; box-shadow: inset 0 2px 0 rgba(0,0,0,.08); }
+#breathFill { height: 100%; width: 100%; border-radius: 999px; background: #7cc8f0; transition: background .2s; }
+#breathWrap.holding #breathFill { background: #4fa9de; }
+#breathWrap.out #breathFill { background: #ff7b7b; }
+#breathWrap.out { animation: shiver .12s linear infinite; }
+@keyframes shiver { 25% { transform: translateX(calc(-50% - 2px)); } 75% { transform: translateX(calc(-50% + 2px)); } }
+body.holding #vignette { opacity: .7; }
+
+/* 돌풍 예고 */
+#gustWarn { margin-top: 6px; font-size: 16px; color: #fff; background: #ff9a3c; border-radius: 999px; padding: 2px 10px; animation: blinkWarn .5s steps(2) infinite; }
+@keyframes blinkWarn { 50% { opacity: .35; } }
+#hudWind.gusted { animation: wobble .5s ease-out; }
+@keyframes wobble { 20% { transform: rotate(-6deg) scale(1.1); } 50% { transform: rotate(5deg); } 80% { transform: rotate(-2deg); } }
+
+/* 폭풍 */
+#stormBanner { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); background: #5a4b8a; color: #fff; font-size: 34px; padding: 8px 28px;
+  border-radius: 999px; white-space: nowrap; box-shadow: 0 0 0 4px #fff, 0 7px 0 4px #3e3366, 0 14px 24px rgba(0,0,0,.3); animation: storm .35s linear infinite; }
+#stormBanner small { font-size: 20px; color: #ffe066; }
+@keyframes storm { 25% { transform: translateX(calc(-50% - 3px)) rotate(-1deg); } 75% { transform: translateX(calc(-50% + 3px)) rotate(1deg); } }
+body.storm #hudWind { background: #efe6ff; box-shadow: 0 5px 0 #8f7cc9, 0 10px 20px rgba(60,40,120,.3); }
+body.storm #windPips i.on { background: #8a5cf0; }
+body.storm #windVal { color: #6a3fd6; }
+body.storm #vignette { opacity: 1; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(40,30,90,.45) 100%); }
+
+/* 마지막 화살 */
+#clutch { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); transition: opacity .6s; font-size: 30px; color: #fff; background: #e5584f; padding: 8px 26px; border-radius: 999px;
+  white-space: nowrap; box-shadow: 0 0 0 4px #fff, 0 7px 0 4px #b33c35, 0 14px 24px rgba(0,0,0,.3); animation: heart .9s ease-in-out infinite; }
+#clutch.fast { animation-duration: .5s; }
+#clutch.fade { opacity: 0; }
+@keyframes heart { 0%, 100% { transform: translateX(-50%) scale(1); } 15% { transform: translateX(-50%) scale(1.09); } 30% { transform: translateX(-50%) scale(1); } 45% { transform: translateX(-50%) scale(1.05); } }
+body.clutch #vignette { opacity: 1; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(120,20,20,.4) 100%); }
 
 /* 점수 팝업 */
 #popup { position: absolute; left: 50%; top: 11%; transform: translateX(-50%); font-size: 86px; white-space: nowrap; opacity: 0; color: #ff9a3c;
