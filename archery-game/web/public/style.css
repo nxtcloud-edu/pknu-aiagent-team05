@@ -73,7 +73,27 @@ body:not([data-state="aim"]) #crosshair, body:not([data-state="aim"]) #powerWrap
   text-shadow: -4px -4px 0 #fff, 4px -4px 0 #fff, -4px 4px 0 #fff, 4px 4px 0 #fff, 0 -5px 0 #fff, 0 5px 0 #fff, -5px 0 0 #fff, 5px 0 0 #fff, 0 12px 0 rgba(107,82,54,.25); }
 #popup.gold { color: #ffbf1f; }
 #popup.miss { color: #a7a3b8; }
+#popup.perfect { font-size: 104px; color: #ff6b8a; animation-duration: 2s; }
+#popup.perfect.show { animation: pop 2s ease-out forwards, rainbow .5s linear infinite; }
+#popup small { display: block; text-align: center; font-size: 30px; color: #8a6d4c; margin-top: -6px;
+  text-shadow: -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff, 3px 3px 0 #fff; }
 #popup.show { animation: pop 1.7s ease-out forwards; }
+@keyframes rainbow { 0% { color: #ff6b8a; } 25% { color: #ffbf1f; } 50% { color: #7fd36b; } 75% { color: #6ec6f5; } 100% { color: #ff6b8a; } }
+
+/* 10점 섬광 */
+#flash { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0; }
+#flash.on { animation: flash .45s ease-out; }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 점수가 합계 칸으로 날아감 */
+.fly { position: fixed; transform: translate(-50%, -50%); font-size: 54px; color: #ff9a3c; pointer-events: none; z-index: 6; white-space: nowrap;
+  text-shadow: -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff, 3px 3px 0 #fff;
+  transition: left .6s cubic-bezier(.5,0,.8,.4), top .6s cubic-bezier(.2,.6,.4,1), transform .6s ease-in, opacity .6s ease-in; }
+.fly.gold { color: #ffbf1f; }
+.fly.go { transform: translate(-50%, -50%) scale(.45); opacity: .7; }
+#hudTotalBox { display: inline-block; }
+#hudTotalBox.bump { animation: bump .35s cubic-bezier(.3,1.8,.5,1); }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
 @keyframes pop {
   0% { opacity: 0; transform: translateX(-50%) scale(.3) rotate(-8deg); }
   18% { opacity: 1; transform: translateX(-50%) scale(1.2) rotate(3deg); }

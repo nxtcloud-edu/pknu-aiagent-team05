@@ -75,7 +75,9 @@ http.createServer(async (req, res) => {
       if (done) {
         rank = (await dbCall('/scores', { method: 'POST', body: { playerId: round.player.id, shots: round.shots, total } })).data.rank;
         leaderboard = (await dbCall('/leaderboard')).data;
-        const ft = total <= 9 ? 'final_low' : total <= 19 ? 'final_mid' : total <= 26 ? 'final_high' : 'final_top';
+        // 1등이면 점수와 상관없이 1등 대사 (final_high에 "1등은 아직 멀었어" 같은 대사가 있어서)
+        const ft = rank === 1 ? 'final_first'
+          : total <= 9 ? 'final_low' : total <= 19 ? 'final_mid' : total <= 26 ? 'final_high' : 'final_top';
         finalTaunt = (await dbCall('/taunts/random?tier=' + ft)).data.text;
         rounds.delete(m[1]);
       }

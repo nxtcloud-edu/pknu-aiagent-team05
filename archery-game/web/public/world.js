@@ -5,6 +5,7 @@ export const EYE = new THREE.Vector3(0, 1.6, 0);
 export const TARGET_Z = -25;
 export const TARGET_R = 1.3;               // 점수판 반지름 (점수 계산 기준)
 export const BALE_R = TARGET_R + 0.22;     // 짚단 반지름 (여기 맞으면 꽂히지만 0점)
+export const X_R = 0.05;                   // 정중앙(X) 원 반지름 (점수판 반지름 대비, 10점 원의 절반)
 export const NPC_POS = new THREE.Vector3(3.0, 0, TARGET_Z + 0.3);
 const FENCE_X = 3.6;
 const POND = { x: -12, z: -14, r: 5 };
@@ -90,8 +91,12 @@ const faceTex = canvasTex(512, (g, n) => {
     g.fillStyle = cols[Math.floor(i / 2)]; g.fill();
     g.lineWidth = i % 2 ? 2 : 4; g.strokeStyle = 'rgba(92,68,44,.5)'; g.stroke();
   }
+  // 정중앙(X) 원: 10점 원의 절반 크기 (X_R과 같아야 함)
+  g.beginPath(); g.arc(c, c, (c - 3) * X_R, 0, Math.PI * 2);
+  g.fillStyle = '#fff3b0'; g.fill();
+  g.lineWidth = 2; g.strokeStyle = 'rgba(92,68,44,.55)'; g.stroke();
   g.strokeStyle = 'rgba(92,68,44,.6)'; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(c - 8, c); g.lineTo(c + 8, c); g.moveTo(c, c - 8); g.lineTo(c, c + 8); g.stroke();
+  g.beginPath(); g.moveTo(c - 6, c); g.lineTo(c + 6, c); g.moveTo(c, c - 6); g.lineTo(c, c + 6); g.stroke();
 });
 
 const shadowTex = canvasTex(128, (g, n) => {
@@ -391,6 +396,7 @@ export function updateFx(dt) {
     const p = fx[i]; p.life -= dt;
     if (p.life <= 0) { scene.remove(p.m); p.m.material.dispose(); fx.splice(i, 1); continue; }
     const k = p.life / p.max;
+    if (p.kind === 'ring') { p.m.scale.setScalar(p.size + (1 - k) * p.grow); p.m.material.opacity = k * 0.9; continue; }
     if (p.kind === 'conf') { p.vel.y -= 4.5 * dt; p.vel.multiplyScalar(1 - 1.5 * dt); p.m.rotation.x += p.spin.x * dt; p.m.rotation.y += p.spin.y * dt; }
     else p.m.scale.setScalar(p.size * (1 + (1 - k) * 0.8));
     p.m.position.addScaledVector(p.vel, dt);
@@ -403,6 +409,23 @@ export function burst(pos, points) {
     emit('conf', pick(cols), new THREE.Vector3(pos.x, pos.y, pos.z + 0.15),
       new THREE.Vector3(rand(-2.2, 2.2), rand(0.8, 3.4), rand(0.6, 2.4)), rand(0.05, 0.09), rand(0.9, 1.5));
   }
+}
+
+// 10점: 금색 반짝이가 과녁 면을 따라 퍼짐
+export function sparkle(pos, n = 40) {
+  const cols = [0xffd54a, 0xfff3b0, 0xffffff, 0xffbf1f];
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), s = rand(2, 5.5);
+    emit('conf', pick(cols), new THREE.Vector3(pos.x, pos.y, pos.z + 0.12),
+      new THREE.Vector3(Math.cos(a) * s, Math.sin(a) * s + 1, rand(0.5, 2)), rand(0.035, 0.07), rand(0.5, 0.9));
+  }
+}
+// 과녁 면에서 퍼지는 충격파 고리
+const ringGeo = new THREE.RingGeometry(0.85, 1, 48);
+export function shockwave(pos, color = 0xffd54a, grow = 1.6, life = 0.6) {
+  const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  m.position.set(pos.x, pos.y, pos.z + 0.05); m.scale.setScalar(0.05); scene.add(m);
+  fx.push({ m, kind: 'ring', vel: new THREE.Vector3(), life, max: life, size: 0.05, grow });
 }
 
 buildGround(); buildPlants(); buildSkyStuff(); buildBunting(); buildWindFlag(); buildTarget(); buildNpc(); buildBow();
