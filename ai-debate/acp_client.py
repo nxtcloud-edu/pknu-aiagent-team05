@@ -1,4 +1,4 @@
-"""최소 ACP(Agent Client Protocol) 클라이언트. `kiro-cli acp`와 stdio(JSON-RPC, 줄 단위)로 통신한다.
+"""최소 ACP(Agent Client Protocol) 클라이언트. ACP 에이전트를 stdio(JSON-RPC, 줄 단위)로 다룬다.
 
 - 프롬프트마다 새 세션을 만들어 대화가 섞이지 않게 한다.
 - 권한 요청은 검색/웹 읽기/사고(think)만 허용하고 나머지(파일 수정, 명령 실행 등)는 거절한다.
@@ -6,21 +6,25 @@
 import json
 import os
 import queue
-import shlex
 import shutil
 import subprocess
 import threading
 
 ALLOWED_TOOL_KINDS = {"search", "fetch", "think"}
+# 엔진에 따라 검색 도구가 kind 없이 제목만 오는 경우(예: Kiro의 "remote/web_search")를 위한 이름 목록
+ALLOWED_TOOL_NAMES = ("web_search", "websearch", "web search", "web_fetch", "webfetch", "web fetch")
 
 
 class AcpError(Exception):
-    pass
+    def __init__(self, message, code=None):
+        super().__init__(message)
+        self.code = code
 
 
 class AcpClient:
-    def __init__(self, command=None, cwd=None, timeout=180):
-        self.command = command or os.environ.get("AGENT_CMD", "kiro-cli acp")
+    def __init__(self, command, cwd=None, timeout=180):
+        """command: 실행 인자 목록. 예) ["kiro-cli", "acp"]"""
+        self.command = list(command)
         self.cwd = cwd or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "agent_cwd")
         self.timeout = timeout
         self._proc = None
@@ -33,15 +37,12 @@ class AcpClient:
         if self._proc and self._proc.poll() is None:
             return
         os.makedirs(self.cwd, exist_ok=True)
-        argv = shlex.split(self.command, posix=False)
-        argv = [a.strip('"') for a in argv]
-        exe = shutil.which(argv[0])
+        exe = shutil.which(self.command[0])
         if not exe:
-            raise AcpError(f"에이전트 실행 파일을 찾을 수 없습니다: {argv[0]}")
-        argv[0] = exe
+            raise AcpError(f"실행 파일을 찾을 수 없습니다: {self.command[0]} (설치되어 있는지 확인해 주세요)")
         self._inbox = queue.Queue()
         self._proc = subprocess.Popen(
-            argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            [exe] + self.command[1:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             cwd=self.cwd, text=True, encoding="utf-8", bufsize=1,
         )
         threading.Thread(target=self._reader, args=(self._proc,), daemon=True).start()
@@ -86,7 +87,8 @@ class AcpClient:
                 self._handle_incoming(msg, on_chunk)
             elif msg.get("id") == rid:
                 if "error" in msg:
-                    raise AcpError(str(msg["error"]))
+                    err = msg["error"] if isinstance(msg["error"], dict) else {}
+                    raise AcpError(err.get("message") or str(msg["error"]), err.get("code"))
                 return msg.get("result")
 
     def _handle_incoming(self, msg, on_chunk):
@@ -102,9 +104,12 @@ class AcpClient:
         if "id" not in msg:
             return  # 그 외 알림은 무시
         if method == "session/request_permission":
-            kind = (params.get("toolCall") or {}).get("kind")
+            tool = params.get("toolCall") or {}
+            kind = tool.get("kind")
+            title = str(tool.get("title") or "").lower()
+            ok = kind in ALLOWED_TOOL_KINDS or any(n in title for n in ALLOWED_TOOL_NAMES)
             options = params.get("options") or []
-            want = "allow" if kind in ALLOWED_TOOL_KINDS else "reject"
+            want = "allow" if ok else "reject"
             pick = next((o for o in options if o.get("kind", "").startswith(want)), None)
             if pick:
                 outcome = {"outcome": "selected", "optionId": pick["optionId"]}
@@ -119,10 +124,9 @@ class AcpClient:
     def ask(self, prompt):
         """프롬프트를 보내고 에이전트의 전체 텍스트 응답을 돌려준다."""
         with self._lock:
-            self._start()
             try:
-                res = self._request("session/new", {"cwd": self.cwd, "mcpServers": []})
-                sid = res["sessionId"]
+                self._start()
+                sid = self._request("session/new", {"cwd": self.cwd, "mcpServers": []})["sessionId"]
                 chunks = []
                 self._request("session/prompt", {
                     "sessionId": sid,
@@ -132,7 +136,3 @@ class AcpClient:
             except (BrokenPipeError, OSError) as e:
                 self.close()
                 raise AcpError(f"에이전트 통신 오류: {e}")
-
-
-if __name__ == "__main__":  # 개발 순서 1단계: 연결 확인
-    print(AcpClient().ask("한 문장으로 인사해줘."))

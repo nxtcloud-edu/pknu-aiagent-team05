@@ -1,0 +1,170 @@
+[
+  {
+    "title": "대학 수업 출석을 의무화해야 하는가?",
+    "a_label": "의무화 찬성",
+    "b_label": "의무화 반대",
+    "first_side": "A",
+    "debates": [
+      {
+        "seq": 1,
+        "side": "A",
+        "kind": "claim",
+        "content": "출석은 학업 성과와 가장 강하게 연결된 요인 중 하나입니다. 대학 출석에 관한 메타분석(Credé 외, 2010)은 출석이 수업 성적과 상관계수 약 0.44, 평점(GPA)과 약 0.41의 관계가 있다고 보고했습니다. 출석을 의무화하면 결석을 줄여 학습 기회를 보장할 수 있습니다.",
+        "source": "https://eric.ed.gov/?id=EJ889127",
+        "is_fact": true
+      },
+      {
+        "seq": 2,
+        "side": "B",
+        "kind": "claim",
+        "content": "대학생은 성인이므로 학습 방식을 스스로 선택할 수 있어야 합니다. 강제 출석을 도입한 네덜란드 대학의 연구(Kapoor 외)에서는 출석률은 올랐지만 평균 성적은 달라지지 않았습니다. 출석 자체가 목적이 되면 수업 내용의 질보다 자리를 지키는 일이 중요해집니다.",
+        "source": "https://personal.eur.nl/kapoor/Forced_Attendance.pdf",
+        "is_fact": true
+      },
+      {
+        "seq": 3,
+        "side": "A",
+        "kind": "rebuttal",
+        "content": "성적이 평균적으로 변하지 않았다는 결과는 강제 출석이 해롭지 않다는 뜻이기도 합니다. 그 연구에서도 출석 정책은 출석률을 실제로 높였습니다. 또 자율에 맡긴 학생이 모두 책임 있게 행동하는 것은 아니므로, 최소한의 기준은 학습 환경을 유지하는 데 필요합니다.",
+        "source": null,
+        "is_fact": false
+      },
+      {
+        "seq": 4,
+        "side": "B",
+        "kind": "rebuttal",
+        "content": "출석과 성적이 함께 움직인다는 상관관계만으로는 출석 강제가 성적을 올린다는 결론을 낼 수 없습니다. 성실한 학생이 출석도 잘하고 성적도 좋을 수 있기 때문입니다. 실제로 정책 도입 효과를 본 연구에서는 평균 성적 향상이 확인되지 않았습니다.",
+        "source": null,
+        "is_fact": false
+      },
+      {
+        "seq": 5,
+        "side": "A",
+        "kind": "attack",
+        "content": "반대 측이 인용한 연구는 한 대학의 특정 정책을 분석한 것이어서 모든 대학과 수업에 일반화하기 어렵습니다. 같은 연구에서도 강제 대상이 아닌 학생에게 출결 재량을 완전히 줄 때만 성적이 하락한 과목이 있었습니다. 이는 정책 설계와 운영 방식에 따라 결과가 달라진다는 뜻이며, 의무화 자체가 무익하다는 근거는 아닙니다.",
+        "source": "https://repub.eur.nl/pub/129711/Repub_129711_O-A.pdf",
+        "is_fact": true
+      },
+      {
+        "seq": 6,
+        "side": "B",
+        "kind": "attack",
+        "content": "찬성 측이 든 메타분석의 수치는 정책 효과가 아니라 상관관계이고, 인과의 방향과 제3의 변수(동기, 성실성)가 통제되지 않았다는 전제가 빠져 있습니다. 또 다른 분석에서는 강제 출석 정책이 학습 자원이 충분한 학생의 성과를 오히려 낮출 수 있다고 보고했습니다. 평균적인 학생을 기준으로 한 결론을 모든 학생에게 적용하는 것은 논리 비약입니다.",
+        "source": "https://mpra.ub.uni-muenchen.de/75395/1/MPRA_paper_75395.pdf",
+        "is_fact": true
+      }
+    ]
+  },
+  {
+    "title": "초중고 수업 중 스마트폰 사용을 전면 금지해야 하는가",
+    "a_label": "전면 금지 찬성",
+    "b_label": "전면 금지 반대",
+    "first_side": "B",
+    "debates": [
+      {
+        "seq": 1,
+        "side": "B",
+        "kind": "claim",
+        "content": "유네스코 GEM 보고서는 스마트폰이 학습을 돕는 경우에 한해 학교에서 쓰여야 한다고 보며, 기술의 효과는 사용 방식과 교사의 역량에 달려 있다고 정리한다. 검색, 번역, 접근성 보조, 긴급 상황 학습처럼 수업에 도움이 되는 쓰임이 있으므로, 일률적 금지보다 목적에 맞는 사용 규칙을 두는 편이 낫다.",
+        "source": "https://www.unesco.org/gem-report/en/articles/four-questions-ask-choosing-technology-education",
+        "is_fact": true
+      },
+      {
+        "seq": 2,
+        "side": "A",
+        "kind": "claim",
+        "content": "영국 4개 도시 학교를 분석한 LSE 연구에서 스마트폰 금지 이후 학생 시험 성적이 평균 약 0.07 표준편차 올랐고, 하위권 학생일수록 상승 폭이 컸다. 수업 중 폰은 알림과 앱 때문에 집중을 깨뜨리므로, 예외를 두지 않는 전면 금지가 교사의 단속 부담과 학생 간 형평성 문제를 함께 줄인다.",
+        "source": "https://www.lpbeland.com/uploads/7/8/7/5/7875420/lpblabour_1-s2.0-s0927537116300136-main.pdf",
+        "is_fact": true
+      },
+      {
+        "seq": 3,
+        "side": "B",
+        "kind": "rebuttal",
+        "content": "성적 상승을 보여준 연구는 2000년대 영국 일부 도시의 자료라서, 지금의 스마트폰과 SNS 환경에 그대로 적용하기 어렵다. 영국 SMART Schools 연구는 하루 종일 폰을 금지한 학교와 그렇지 않은 학교 사이에서 정신적 웰빙, 수면, 영어·수학 성취, 수업 중 문제행동에 차이를 찾지 못했다. 금지가 효과를 낸다는 주장을 우리 현실에 일반화할 근거가 부족하다.",
+        "source": "https://www.birmingham.ac.uk/news/2025/school-bans-alone-not-enough-to-tackle-negative-impacts-of-phone-and-social-media-use",
+        "is_fact": true
+      },
+      {
+        "seq": 4,
+        "side": "A",
+        "kind": "rebuttal",
+        "content": "교육적 활용 가능성은 학교 태블릿이나 PC 같은 대체 기기로도 얻을 수 있다. 학생 개인의 폰을 허용하면 수업 중 메신저와 SNS로 빠지는 일을 교사가 일일이 관리해야 하고, 그 부담은 결국 학습 시간을 줄인다. 유네스코도 학습에 도움이 되지 않는 폰은 학교에 둘 이유가 없다고 하며, 금지하는 나라도 빠르게 늘고 있다.",
+        "source": "https://www.unesco.org/gem-report/en/articles/how-many-countries-have-phone-bans-school",
+        "is_fact": true
+      },
+      {
+        "seq": 5,
+        "side": "B",
+        "kind": "attack",
+        "content": "LSE 연구는 금지 학교와 비금지 학교를 무작위로 나눈 실험이 아니라 시기별 도입 차이를 이용한 분석이며, 성적 상승이 금지 때문인지 같은 시기의 다른 변화 때문인지 완전히 가르기 어렵다. 또 찬성 측은 폰을 '전면' 금지해야 하는 이유를 보이지 못한다. 수업 중 사용 제한만으로도 같은 효과가 나는지 비교한 근거가 없고, 청각·시각 장애, 당뇨 관리 앱 같은 예외 필요성도 다루지 않았다.",
+        "source": null,
+        "is_fact": false
+      },
+      {
+        "seq": 6,
+        "side": "A",
+        "kind": "attack",
+        "content": "SMART Schools 연구는 한 시점의 상관관계를 보는 횡단 연구라서, 금지가 효과가 없었다기보다 원래 문제가 많은 학교가 금지를 택했을 가능성을 배제하지 못한다. 또 이 연구는 하루 종일 금지를 다루므로, 수업 중 전면 금지의 효과를 직접 검증한 것이 아니다. 반대 측이 말하는 '목적에 맞는 규칙'도 누가 어떻게 수업 단위로 집행할지에 대한 구체적 방안이 빠져 있다.",
+        "source": null,
+        "is_fact": false
+      }
+    ]
+  },
+  {
+    "title": "주 4일 근무제를 법과 제도로 도입해야 하는가",
+    "a_label": "도입 찬성",
+    "b_label": "도입 반대",
+    "first_side": "A",
+    "debates": [
+      {
+        "seq": 1,
+        "side": "A",
+        "kind": "claim",
+        "content": "임금 삭감 없이 근무시간을 20% 줄인 영국 시범사업(61개 기업, 약 2,900명)에서 직원의 71%가 번아웃이 줄었다고 답했고 39%는 스트레스가 줄었다고 답했습니다. 시범 기간 중 기업 매출은 평균 유지됐고 직원 이직도 줄었습니다. 주 4일제는 노동자의 건강을 지키면서 기업의 성과도 유지할 수 있는 정책입니다.",
+        "source": "https://www.sociology.cam.ac.uk/news/new-results-worlds-largest-trial-four-day-working-week",
+        "is_fact": true
+      },
+      {
+        "seq": 2,
+        "side": "B",
+        "kind": "claim",
+        "content": "주 4일제를 일률적으로 도입하면 업종별 차이를 무시하게 됩니다. 의료, 돌봄, 제조 교대 업무, 고객 응대처럼 사람이 자리를 지켜야 하는 일은 근무일을 줄이면 인력을 더 뽑거나 서비스 공백을 감수해야 합니다. 이 비용은 규모가 작은 기업과 자영업자에게 가장 크게 돌아갑니다.",
+        "source": "https://www.weforum.org/stories/forum-in-focus/four-day-work-week-uk-trial",
+        "is_fact": true
+      },
+      {
+        "seq": 3,
+        "side": "A",
+        "kind": "rebuttal",
+        "content": "업종마다 사정이 다르다는 지적은 맞지만, 그 이유로 제도 도입 자체를 막을 수는 없습니다. 주 4일제는 하루를 통째로 쉬는 방식 외에 교대 조정, 팀별 순환, 총 근로시간 단축 같은 여러 형태로 설계할 수 있습니다. 어려운 업종에는 정부가 인력 채용 지원이나 단계적 적용 기간을 주면 됩니다.",
+        "source": null,
+        "is_fact": false
+      },
+      {
+        "seq": 4,
+        "side": "B",
+        "kind": "rebuttal",
+        "content": "영국 시범사업의 좋은 결과를 사회 전체에 그대로 적용하기는 어렵습니다. 참여 기업은 스스로 지원한 곳이어서 이미 업무 방식을 바꿀 준비가 되어 있었을 가능성이 큽니다. 그런 기업에서 나온 성과를 준비가 안 된 기업에 강제하면 같은 결과가 나온다고 보장할 수 없습니다.",
+        "source": null,
+        "is_fact": false
+      },
+      {
+        "seq": 5,
+        "side": "A",
+        "kind": "attack",
+        "content": "반대 측은 비용 부담이 크다고 하면서도 어느 업종에서 얼마나 드는지 수치를 내놓지 않았습니다. 영국 시범사업에는 참여 기업 61곳 중 최소 54곳이 1년 뒤에도 제도를 유지했습니다. 비용이 감당하기 어려웠다면 이렇게 많은 기업이 유지하기는 어려웠을 것입니다.",
+        "source": "https://autonomy.work/portfolio/making-it-stick/",
+        "is_fact": true
+      },
+      {
+        "seq": 6,
+        "side": "B",
+        "kind": "attack",
+        "content": "찬성 측 근거의 상당 부분은 직원이 직접 답한 설문입니다. 번아웃이나 스트레스를 답한 사람이 자기 상태를 보고하는 방식이어서 실제 생산성이 유지됐다는 증거로 쓰기에는 약합니다. 또 임금을 줄이지 않는 조건에서 늘어나는 인건비를 누가 부담하는지에 대한 설명도 없습니다.",
+        "source": null,
+        "is_fact": false
+      }
+    ]
+  }
+]
