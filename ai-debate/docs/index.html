@@ -3,517 +3,469 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>키배 갤러리 · 어떻게 만들어졌나요?</title>
+<title>키배 갤러리 · 키배 마을 둘러보기</title>
 <!--
-  발표용 슬라이드 (S3 정적 웹 호스팅용, 외부 파일 없이 이 파일 하나로 동작)
-
-  구조: 가로 = 슬라이드, 세로 = 프로젝트
-    #stage
-      .track[data-id]   프로젝트 하나 (세로로 쌓임, ↑↓ 키 / 위아래 스와이프 / 휠로 이동)
-        .deck           슬라이드 묶음 (가로로 이어짐, ←→ 키 / 좌우 스와이프로 이동)
-          .slide
-
-  다른 프로젝트(예: 두근두근 양궁장) 발표를 합칠 때
-    1) #stage 안에 <section class="track archery" data-id="archery" data-name="두근두근 양궁장"> 를 추가하고
-       그 안의 .deck에 슬라이드를 옮겨 넣는다.
-    2) 그 프로젝트 전용 스타일은 .track.archery 아래로 한정한다. (이 파일의 키배 스타일은 모두 .track.kibae 아래에 있다)
-    3) 프로젝트가 2개 이상이면 오른쪽 프로젝트 선택 점과 ↑↓ 이동이 자동으로 켜진다.
-    4) 슬라이드별 애니메이션은 slide:enter / slide:leave 이벤트로 켜고 끈다(아래 hero 참고).
-  주소: index.html#kibae/3 처럼 "프로젝트id/슬라이드 번호"로 바로 열 수 있다.
+  키배 갤러리 발표 페이지 (S3 정적 웹 호스팅용, 외부 파일 없이 이 파일 하나로 동작)
+  두근두근 양궁장 발표(archery-game/docs/index.html)와 같은 "픽셀 마을 지도" 양식.
+  - 방(.room)을 data-c(열), data-r(행) 격자에 놓고 카메라처럼 이동한다.
+  - 방향키 / 표지판 / 미니맵 / 스와이프로 이동, 스페이스는 이야기 순서, H 키는 처음으로.
+  - @@KIBAE-* 표시 사이의 블록은 팀 통합 발표(docs/index.html)에 그대로 옮겨 쓴다.
+    그래서 키배 전용 스타일은 .kibae / .k- 접두사 아래에만 둔다.
 -->
 <style>
+/* ===== 공통 마을 지도 틀 (양궁장 발표와 같은 규칙) ===== */
+:root { --ink:#2b2f3a; --sub:#6b7391; --line:#d9dce6; --card:#ffffff; --px:#29367c; --green:#2f9e44; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; }
-body { font: 18px/1.65 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; color: #2b2f3a; background: #1d2450; user-select: none; }
-[hidden] { display: none !important; }
+html, body { margin:0; height:100%; overflow:hidden; }
+body { position:fixed; inset:0; }   /* 화면 밖 방들이 휴대폰 화면 폭을 넓히지 않게 */
+body { font:17px/1.65 system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif; color:var(--ink); background:#1d2450; user-select:none; }
+[hidden] { display:none !important; }
+#world { position:absolute; inset:0; transition:transform .75s cubic-bezier(.6,0,.2,1); }
+.room { position:absolute; width:100%; height:100%; left:calc(var(--c) * 100%); top:calc(var(--r) * 100%);
+  display:flex; align-items:center; justify-content:center; padding:70px 92px; overflow:hidden; }
+.room::before { content:""; position:absolute; inset:0; z-index:0; image-rendering:pixelated; }
+.room > * { position:relative; z-index:1; }
+.path { position:absolute; z-index:0; }
+.path.right { right:0; top:calc(50% - 30px); width:22%; height:60px; }
+.path.left { left:0; top:calc(50% - 30px); width:22%; height:60px; }
+.path.down { bottom:0; left:calc(50% - 30px); height:22%; width:60px; }
+.path.up { top:0; left:calc(50% - 30px); height:22%; width:60px; }
+.card { width:min(940px, 100%); max-height:100%; overflow:auto; background:var(--card); border-radius:0; padding:30px 34px;
+  box-shadow:0 0 0 4px #fff7e0, 0 0 0 8px var(--px), 10px 10px 0 8px rgba(0,0,0,.22); }
+.place { display:inline-block; background:var(--px); color:#ffe9a8; font-size:.85rem; font-weight:700; padding:2px 12px; letter-spacing:.04em; margin-bottom:8px; }
+h2 { margin:0 0 6px; font-size:clamp(1.45rem, 3.4vw, 2rem); line-height:1.3; }
+h2 small { display:block; font-size:1rem; font-weight:normal; color:var(--sub); }
+h3 { margin:14px 0 6px; font-size:1.05rem; }
+.lead { margin:4px 0 16px; color:var(--sub); font-size:1.05rem; }
+ul.items { list-style:none; padding:0; margin:0; }
+ul.items li { background:#fff; padding:9px 14px; margin:8px 0; box-shadow:0 0 0 3px var(--line); }
+.good { margin-top:14px; padding:12px 16px; }
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:10px 0 16px; }
+.pain { background:#fff; padding:14px; box-shadow:0 0 0 3px var(--line); }
+.pain .ic { font-size:2rem; line-height:1.2; }
+.pain b { display:block; margin:2px 0; }
+.answer { padding:14px 18px; }
+.cta { display:inline-block; margin-top:14px; padding:12px 30px; text-decoration:none; font-weight:700; }
+.feat { display:grid; grid-template-columns:1.05fr 1fr; gap:24px; align-items:start; }
+.shot { margin:0; }
+.shot figcaption { font-size:.85rem; color:var(--sub); margin-top:10px; text-align:center; }
+table.team { width:100%; border-collapse:collapse; margin:10px 0; }
+table.team th, table.team td { text-align:left; padding:10px 12px; }
+table.team th { background:var(--px); color:#ffe9a8; }
+table.team tr:nth-child(even) td { background:#f6ebcf; }
+table.team tr:nth-child(odd) td { background:#fff; }
+.room .pop { opacity:0; transform:translateY(14px); transition:opacity .45s, transform .45s cubic-bezier(.3,1.5,.5,1); }
+.room.active .pop { opacity:1; transform:none; }
+.room.active .pop:nth-child(2) { transition-delay:.1s; } .room.active .pop:nth-child(3) { transition-delay:.2s; }
+.room.active .pop:nth-child(4) { transition-delay:.3s; } .room.active .pop:nth-child(5) { transition-delay:.4s; }
+.room.active .pop:nth-child(6) { transition-delay:.5s; }
+.exit { position:absolute; z-index:3; border:none; cursor:pointer; font:inherit; font-size:.9rem; font-weight:700; color:#fff8e6;
+  background:#b07a45; padding:8px 14px; box-shadow:0 0 0 3px #5e3d1e, 0 5px 0 3px #5e3d1e; white-space:nowrap; animation:nudge 1.4s ease-in-out infinite; }
+.exit.right { right:16px; top:50%; } .exit.left { left:16px; top:50%; }
+.exit.down { bottom:18px; left:50%; } .exit.up { top:16px; left:50%; }
+@keyframes nudge { 0%,100% { translate:0 0; } 50% { translate:var(--nx) var(--ny); } }
+.exit.right { --nx:5px; --ny:0; transform:translateY(-50%); } .exit.left { --nx:-5px; --ny:0; transform:translateY(-50%); }
+.exit.down { --nx:0; --ny:5px; transform:translateX(-50%); } .exit.up { --nx:0; --ny:-5px; transform:translateX(-50%); }
+#minimap { position:fixed; right:16px; bottom:16px; z-index:6; background:rgba(14,18,44,.85); padding:10px 10px 8px; box-shadow:0 0 0 3px #c9cfee; }
+#minimap .title { color:#ffe9a8; font-size:.72rem; font-weight:700; margin-bottom:6px; letter-spacing:.05em; }
+#minimap .grid { display:grid; gap:3px; }
+#minimap button { width:20px; height:20px; padding:0; border:none; cursor:pointer; font-size:11px; line-height:20px; color:#fff; background:#4a5590; }
+#minimap button.fog { background:#2c3360; color:#8f97c4; }
+#minimap button.here { background:#ffd84d; outline:2px solid #fff; animation:blinkHere .8s steps(2) infinite; }
+#minimap .empty { width:20px; height:20px; }
+@keyframes blinkHere { 50% { outline-color:transparent; } }
+#minimap .keys { color:#c9cfee; font-size:.68rem; margin-top:6px; text-align:center; line-height:1.5; }
+#areaTitle { position:fixed; left:20px; top:20px; z-index:6; transform:translateY(-12px); opacity:0; pointer-events:none;
+  background:rgba(14,18,44,.88); color:#ffe9a8; font-weight:700; padding:6px 20px; box-shadow:0 0 0 3px #c9cfee; transition:opacity .4s, transform .4s; white-space:nowrap; }
+#areaTitle.show { opacity:1; transform:none; }
+@media (max-width:820px) {
+  .room { padding:64px 14px 120px; }
+  .feat, .grid3 { grid-template-columns:1fr; }
+  .card { padding:22px 18px; }
+  .exit { font-size:.78rem; padding:6px 10px; }
+  .exit.right, .exit.left { top:auto; bottom:18px; transform:none; --nx:0; }
+  .exit.down { bottom:64px; }
+  #minimap { right:8px; bottom:auto; top:8px; padding:6px; }
+  #minimap button, #minimap .empty { width:14px; height:14px; font-size:0; }
+  #minimap .title, #minimap .keys { display:none; }
+}
+@media (prefers-reduced-motion: reduce) { #world, .room .pop { transition:none; } .exit { animation:none; } }
 
-/* ===== 공통 프레임: 세로(프로젝트) × 가로(슬라이드) ===== */
-#stage { height: 100%; transition: transform .7s cubic-bezier(.6, 0, .2, 1); }
-.track { height: 100%; overflow: hidden; position: relative; }
-.deck { display: flex; height: 100%; transition: transform .6s cubic-bezier(.6, 0, .2, 1); }
-.slide { flex: 0 0 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 40px 22px 92px; position: relative; }
-
-/* 공통 이동 장치 (색은 현재 프로젝트의 --nav-* 변수를 따른다) */
-body { --nav-bg: #fff; --nav-ink: #29367c; --nav-shadow: #b9c0e0; --nav-on: #29367c; --nav-dot: #fff; }
-.nav { position: fixed; top: 50%; transform: translateY(-50%); width: 54px; height: 54px; border: none; border-radius: 50%;
-  background: var(--nav-bg); color: var(--nav-ink); font-size: 1.5rem; cursor: pointer; z-index: 20;
-  box-shadow: 0 4px 0 var(--nav-shadow), 0 8px 16px rgba(0, 0, 0, .18); }
-.nav:disabled { opacity: .3; cursor: default; }
-#prev { left: 16px; } #next { right: 16px; }
-#dots { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 9px; z-index: 20; }
-#dots button { width: 12px; height: 12px; padding: 0; border: none; border-radius: 50%; background: var(--nav-dot); opacity: .55; cursor: pointer; transition: width .3s; }
-#dots button.on { width: 34px; border-radius: 999px; background: var(--nav-on); opacity: 1; }
-#count { position: fixed; right: 20px; bottom: 20px; font-size: .85rem; color: var(--nav-ink); background: rgba(255, 255, 255, .85); padding: 3px 12px; border-radius: 999px; z-index: 20; }
-#projects { position: fixed; right: 18px; top: 16px; display: flex; gap: 8px; z-index: 21; }
-#projects button { border: none; cursor: pointer; font: inherit; font-size: .78rem; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .7); color: #333; text-align: right; }
-#projects button.on { background: var(--nav-on); color: #fff; font-weight: 700; }
-
-/* ===== 키배 갤러리 전용 스타일 (모두 .track.kibae 아래로 한정) ===== */
-.track.kibae { --navy: #29367c; --navy2: #1e2a66; --red: #d31900; --hl: #fff6c9; --mut: #7a8194; --bd: #d9dce6; --bg2: #f6f7fb;
-  background: radial-gradient(1200px 600px at 80% -10%, #3a4aa0 0%, transparent 60%), linear-gradient(160deg, #1d2450, #29367c 60%, #1e2a66); }
-.kibae .card { width: min(980px, 100%); max-height: 100%; overflow: auto; background: #fff; border-radius: 6px; padding: 0 0 22px;
-  box-shadow: 0 0 0 1px #0002, 0 22px 50px rgba(0, 0, 0, .35); }
-.kibae .card > .gbar { position: sticky; top: 0; z-index: 2; background: var(--navy); color: #fff; padding: 10px 26px; display: flex; align-items: center; gap: 10px; font-size: .85rem; }
-.kibae .gbar b { font-size: 1.05rem; letter-spacing: -1px; } .kibae .gbar b i { font-style: normal; color: #ffd84d; }
-.kibae .gbar span { opacity: .75; }
-.kibae .in { padding: 26px 40px 0; }
-.kibae h1 { margin: 0; font-size: clamp(2.4rem, 6vw, 4rem); letter-spacing: -2px; line-height: 1.1; }
-.kibae h2 { margin: 0 0 6px; font-size: clamp(1.4rem, 3.6vw, 2rem); color: var(--navy); letter-spacing: -1px; }
-.kibae h2 + .sub { margin: 0 0 18px; color: var(--mut); font-size: 1rem; border-bottom: 2px solid var(--navy); padding-bottom: 12px; }
-.kibae .cta { display: inline-block; background: #ffd84d; color: #1e2a66; padding: 13px 30px; border-radius: 4px; text-decoration: none; font-weight: 800;
-  box-shadow: 0 5px 0 #c9a72a; transition: transform .1s; }
-.kibae .cta:hover { transform: translateY(-2px); }
-.kibae .cta.navy { background: var(--navy); color: #fff; box-shadow: 0 5px 0 #141c4a; }
-.kibae .tag { display: inline-block; font-size: .78rem; padding: 1px 9px; border-radius: 3px; background: #eef0fa; color: var(--navy); font-weight: 700; }
-.kibae .mut { color: var(--mut); }
-.kibae ul.items { list-style: none; padding: 0; margin: 0; }
-.kibae ul.items li { background: var(--bg2); border-left: 4px solid var(--navy); padding: 9px 14px; margin: 8px 0; }
-.kibae ul.items li b { color: var(--navy); }
-.kibae .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.kibae .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.kibae .box { border: 1px solid var(--bd); border-radius: 4px; padding: 14px 16px; background: #fff; }
-.kibae .box h3 { margin: 0 0 6px; font-size: 1.05rem; color: var(--navy); }
-.kibae .box p { margin: 0; font-size: .95rem; }
-.kibae .ic { font-size: 2rem; line-height: 1.2; }
-
-/* 내용이 많은 슬라이드용 촘촘한 목록 */
-.kibae .dense { font-size: .88rem; line-height: 1.5; }
-.kibae ul.dense li { padding: 7px 12px; margin: 6px 0; }
-.kibae .seq.dense li { padding: 5px 0; }
-.kibae .traits.dense .trait { padding: 7px 10px; }
-
-/* 들어올 때 하나씩 나타나기 */
-.kibae .slide .pop { opacity: 0; transform: translateY(14px); transition: opacity .45s, transform .45s cubic-bezier(.3, 1.4, .5, 1); }
-.kibae .slide.active .pop { opacity: 1; transform: none; }
-.kibae .slide.active .pop.d1 { transition-delay: .12s; } .kibae .slide.active .pop.d2 { transition-delay: .24s; }
-.kibae .slide.active .pop.d3 { transition-delay: .36s; } .kibae .slide.active .pop.d4 { transition-delay: .48s; }
-.kibae .slide.active .pop.d5 { transition-delay: .6s; } .kibae .slide.active .pop.d6 { transition-delay: .72s; }
+/* @@KIBAE-CSS-START : 키배 마을 전용 (통합 발표에서도 그대로 사용) */
+.kibae { --ink:#2b2f3a; --sub:#6b7391; --line:#d9dce6; --card:#ffffff; --px:#29367c; --navy:#29367c; --navy2:#1e2a66; --red:#d31900; --hl:#fff6c9; --yel:#ffd84d; color:var(--ink); }
+/* 키배 마을 바닥 (게시판 느낌의 남색 계열 픽셀) */
+.t-kgate::before { background:radial-gradient(900px 500px at 80% 0%, #3a4aa0 0%, transparent 60%), linear-gradient(160deg,#1d2450,#29367c 60%,#1e2a66); }
+.t-kgate::after { content:""; position:absolute; inset:0; z-index:0; background-image:radial-gradient(circle,#ffffff22 1.5px,transparent 2px); background-size:40px 40px; }
+.t-plaza::before { background:#e3e7f5; background-image:linear-gradient(45deg,#d6dcef 25%,transparent 25%,transparent 75%,#d6dcef 75%),linear-gradient(45deg,#d6dcef 25%,transparent 25%,transparent 75%,#d6dcef 75%); background-size:32px 32px; background-position:0 0,16px 16px; }
+.t-board::before { background:#c9d1ee; background-image:linear-gradient(45deg,#bcc5e7 25%,transparent 25%,transparent 75%,#bcc5e7 75%),linear-gradient(45deg,#bcc5e7 25%,transparent 25%,transparent 75%,#bcc5e7 75%); background-size:32px 32px; background-position:0 0,16px 16px; }
+.t-server::before { background:#1e2a66; background-image:linear-gradient(#17215a 3px,transparent 3px),linear-gradient(90deg,#17215a 3px,transparent 3px); background-size:48px 24px; }
+.t-server2::before { background:#161f52; background-image:linear-gradient(#111946 3px,transparent 3px),linear-gradient(90deg,#111946 3px,transparent 3px); background-size:48px 24px; }
+.kibae .path { background:repeating-linear-gradient(90deg,#aab3d6 0 16px,#9ea8cf 16px 32px); }
+.t-server .path, .t-server2 .path, .t-kgate .path { background:repeating-linear-gradient(90deg,#3c4a94 0 16px,#344185 16px 32px); }
+.kibae .exit { background:var(--navy); color:#fff; box-shadow:0 0 0 3px #10173f, 0 5px 0 3px #10173f; }
+.kibae .exit:hover { background:#3a4aa0; }
+.kibae .card { box-shadow:0 0 0 4px #eef0fa, 0 0 0 8px var(--px), 10px 10px 0 8px rgba(0,0,0,.25); }
+.kibae .card::-webkit-scrollbar { width:10px; } .kibae .card::-webkit-scrollbar-thumb { background:#b9c0e0; }
+.kibae .good { background:#fff8d6; box-shadow:0 0 0 3px #f0c94a; }
+.kibae .good b { color:#9a6b00; }
+.kibae .answer { background:#eef0fa; box-shadow:0 0 0 3px #9aa3d6; }
+.kibae .cta { background:var(--yel); color:var(--navy2); box-shadow:0 0 0 3px var(--navy2), 0 6px 0 3px var(--navy2); }
+.kibae .cta:active { transform:translateY(4px); box-shadow:0 0 0 3px var(--navy2), 0 2px 0 3px var(--navy2); }
+.kibae .cta.k-navy { background:var(--navy); color:#fff; box-shadow:0 0 0 3px #10173f, 0 6px 0 3px #10173f; }
+.kibae ul.items li b { color:var(--navy); }
+.kibae code { background:#eef0fa; color:var(--navy2); padding:0 6px; font-size:.88em; font-family:Consolas,"D2Coding",monospace; }
 
 /* 게시판 모형 (실제 서비스 화면과 같은 모양) */
-.kibae .mock { border: 1px solid var(--bd); border-radius: 4px; overflow: hidden; background: #fff; font-size: 13px; line-height: 1.5; text-align: left; }
-.kibae .mock .mh { background: var(--navy); color: #fff; padding: 6px 12px; font-weight: 900; letter-spacing: -1px; }
-.kibae .mock .mh i { font-style: normal; color: #ffd84d; }
-.kibae .mock .gt { padding: 8px 12px 6px; border-bottom: 2px solid var(--navy); color: var(--navy); font-weight: 700; font-size: 15px; }
-.kibae .mock table { width: 100%; border-collapse: collapse; }
-.kibae .mock th { font-weight: 400; color: #666; background: #fafafa; border-bottom: 1px solid var(--bd); padding: 5px 4px; }
-.kibae .mock td { border-bottom: 1px solid #eee; padding: 6px 4px; text-align: center; color: #666; white-space: nowrap; }
-.kibae .mock td.t { text-align: left; white-space: normal; color: #222; }
-.kibae .cnt { color: var(--red); font-weight: 700; margin-left: 3px; }
-.kibae .newb { display: inline-block; background: var(--red); color: #fff; font-size: 9px; font-weight: 700; padding: 0 3px; margin-left: 3px; border-radius: 2px; }
-.kibae .nick { letter-spacing: -2px; margin-right: 1px; color: #333; }
-.kibae .ip { color: #999; font-size: 11px; }
-.kibae .op { display: inline-block; font-size: 10px; border: 1px solid var(--navy); color: var(--navy); padding: 0 3px; margin-left: 3px; border-radius: 2px; }
-.kibae .ptitle { padding: 10px 12px 4px; font-weight: 700; font-size: 15px; color: #222; }
-.kibae .pmeta { padding: 0 12px 8px; color: #999; font-size: 11px; border-bottom: 1px solid var(--bd); }
-.kibae .pbody { padding: 12px; white-space: pre-line; font-size: 13.5px; }
-.kibae .ch { padding: 7px 12px; border-top: 2px solid var(--navy); border-bottom: 1px solid #eee; font-weight: 700; font-size: 13px; }
-.kibae .cm { padding: 6px 12px; border-bottom: 1px solid #eee; }
-.kibae .cm .tx { color: #222; }
-.kibae .cm .ft { color: #aaa; font-size: 10.5px; display: flex; gap: 8px; }
-.kibae .cm .ft .sp { flex: 1; }
-.kibae .cm.r { padding-left: 28px; background: #fafafa; position: relative; }
-.kibae .cm.r::before { content: "ㄴ"; position: absolute; left: 12px; top: 6px; color: #bbb; }
-.kibae .cm.best { background: #fffdf2; }
-.kibae .besttag { display: inline-block; background: #f0a500; color: #fff; font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 2px; margin-right: 4px; }
-.kibae .at { color: #1b2a6b; font-weight: 700; margin-right: 3px; }
-.kibae .cm.fresh { animation: fresh 2.2s ease-out; }
-@keyframes fresh { 0% { background: var(--hl); } 100% { background: transparent; } }
-.kibae .cm.r.fresh { animation: freshr 2.2s ease-out; }
-@keyframes freshr { 0% { background: var(--hl); } 100% { background: #fafafa; } }
-.kibae .cm.in { animation: drop .35s cubic-bezier(.3, 1.4, .5, 1); }
-@keyframes drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.kibae .cin { display: flex; gap: 6px; padding: 7px 10px; border-top: 2px solid var(--navy); background: #fff; }
-.kibae .cin .me { border: 1px solid var(--bd); background: #f5f5f5; padding: 3px 7px; font-size: 11px; white-space: nowrap; }
-.kibae .cin .box2 { flex: 1; border: 1px solid var(--bd); color: #aaa; padding: 3px 7px; font-size: 11px; }
-.kibae .cin .go { background: var(--navy); color: #fff; padding: 3px 10px; font-size: 11px; font-weight: 700; }
-.kibae .callout { position: relative; }
-.kibae .pin { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; margin-right: 6px; flex: none; }
-.kibae .pinned { display: flex; align-items: flex-start; }
+.k-mock { background:#fff; font-size:13px; line-height:1.5; text-align:left; box-shadow:0 0 0 4px #fff, 0 0 0 7px var(--navy); }
+.k-mock .mh { background:var(--navy); color:#fff; padding:6px 12px; font-weight:900; letter-spacing:-1px; }
+.k-mock .mh i, .k-logo i { font-style:normal; color:var(--yel); }
+.k-mock .gt { padding:7px 12px 5px; border-bottom:2px solid var(--navy); color:var(--navy); font-weight:700; font-size:14px; }
+.k-mock table { width:100%; border-collapse:collapse; }
+.k-mock th { font-weight:400; color:#666; background:#fafafa; border-bottom:1px solid var(--line); padding:4px; }
+.k-mock td { border-bottom:1px solid #eee; padding:5px 4px; text-align:center; color:#666; white-space:nowrap; }
+.k-mock td.t { text-align:left; white-space:normal; color:#222; }
+.k-cnt { color:var(--red); font-weight:700; margin-left:3px; }
+.k-new { display:inline-block; background:var(--red); color:#fff; font-size:9px; font-weight:700; padding:0 3px; margin-left:3px; }
+.k-nick { letter-spacing:-2px; margin-right:1px; color:#333; }
+.k-ip { color:#999; font-size:11px; }
+.k-op { display:inline-block; font-size:10px; border:1px solid var(--navy); color:var(--navy); padding:0 3px; margin-left:3px; }
+.k-ptitle { padding:9px 12px 3px; font-weight:700; font-size:14.5px; color:#222; }
+.k-head { color:var(--navy); }
+.k-pmeta { padding:0 12px 7px; color:#999; font-size:11px; border-bottom:1px solid var(--line); }
+.k-pbody { padding:10px 12px; white-space:pre-line; font-size:13px; }
+.k-ch { padding:6px 12px; border-top:2px solid var(--navy); border-bottom:1px solid #eee; font-weight:700; font-size:13px; }
+.k-cm { padding:5px 12px; border-bottom:1px solid #eee; }
+.k-cm .tx { color:#222; }
+.k-cm .ft { color:#aaa; font-size:10.5px; display:flex; gap:8px; }
+.k-cm .ft .sp { flex:1; }
+.k-cm.r { padding-left:28px; background:#fafafa; position:relative; }
+.k-cm.r::before { content:"ㄴ"; position:absolute; left:12px; top:5px; color:#bbb; }
+.k-cm.best { background:#fffdf2; }
+.k-best { display:inline-block; background:#f0a500; color:#fff; font-size:10px; font-weight:700; padding:0 4px; margin-right:4px; }
+.k-at { color:#1b2a6b; font-weight:700; margin-right:3px; }
+.k-cm.fresh { animation:kfresh 2.2s ease-out; }
+@keyframes kfresh { 0% { background:var(--hl); } 100% { background:transparent; } }
+.k-cm.r.fresh { animation:kfreshr 2.2s ease-out; }
+@keyframes kfreshr { 0% { background:var(--hl); } 100% { background:#fafafa; } }
+.k-cm.in { animation:kdrop .35s cubic-bezier(.3,1.4,.5,1), kfresh 2.2s ease-out; }
+.k-cm.r.in { animation:kdrop .35s cubic-bezier(.3,1.4,.5,1), kfreshr 2.2s ease-out; }
+@keyframes kdrop { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+.k-cin { display:flex; gap:6px; padding:6px 10px; border-top:2px solid var(--navy); }
+.k-cin .me { border:1px solid var(--line); background:#f5f5f5; padding:2px 7px; font-size:11px; white-space:nowrap; }
+.k-cin .bx { flex:1; border:1px solid var(--line); color:#aaa; padding:2px 7px; font-size:11px; }
+.k-cin .go { background:var(--navy); color:#fff; padding:2px 10px; font-size:11px; font-weight:700; }
+.k-votes { display:flex; justify-content:center; gap:12px; padding:8px 0 10px; }
+.k-votes span { width:58px; height:58px; border-radius:50%; border:2px solid var(--navy); display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--navy); font-size:10px; }
+.k-votes span b { font-size:17px; line-height:1.1; }
+.k-votes span.dn { border-color:#999; color:#666; }
+.k-toast { margin:6px auto 4px; width:max-content; background:var(--navy); color:#fff; padding:3px 12px; border-radius:12px; font-size:11px; }
+.k-more { text-align:center; padding:8px; }
+.k-more span { border:1px solid var(--line); padding:3px 10px; font-size:11px; }
 
-/* 히어로 */
-.kibae .slide.hero .card { display: grid; grid-template-columns: 1.05fr 1fr; gap: 26px; padding: 0; overflow: hidden; width: min(1080px, 100%); }
-.kibae .hero .left { padding: 40px 10px 34px 42px; display: flex; flex-direction: column; justify-content: center; }
-.kibae .hero .eyebrow { align-self: flex-start; background: #eef0fa; color: var(--navy); font-weight: 700; font-size: .85rem; padding: 3px 12px; border-radius: 3px; }
-.kibae .hero h1 { color: var(--navy); margin: .3em 0 .2em; }
-.kibae .hero h1 small { display: block; font-size: .32em; letter-spacing: 0; color: var(--mut); font-weight: 400; margin-top: 8px; }
-.kibae .hero .lead { font-size: 1.12rem; margin: 0 0 6px; }
-.kibae .hero .good { margin: 10px 0 0; background: var(--hl); padding: 8px 12px; border-left: 4px solid #f0a500; font-size: .98rem; }
-.kibae .hero .right { background: #eef0f7; padding: 22px 20px; display: flex; align-items: center; }
-.kibae .hero .right .mock { width: 100%; box-shadow: 0 10px 24px rgba(30, 42, 102, .2); }
-.kibae #heroCmts { height: 300px; overflow: hidden; }
-.kibae .hint { margin-top: 18px; font-size: .85rem; color: var(--mut); }
-
-/* 흐름 */
-.kibae .flow { display: flex; gap: 10px; align-items: stretch; }
-.kibae .flow .st { flex: 1; border: 1px solid var(--bd); border-top: 4px solid var(--navy); padding: 14px 12px; text-align: center; background: #fff; }
-.kibae .flow .st b { display: block; color: var(--navy); font-size: 1.05rem; margin: 2px 0; }
-.kibae .flow .st span { font-size: .88rem; color: var(--mut); }
-.kibae .flow .ar { align-self: center; color: var(--navy); font-size: 1.4rem; }
-.kibae .loop { margin-top: 12px; text-align: center; font-size: .95rem; color: var(--navy); background: #eef0fa; padding: 8px; border-radius: 4px; }
+/* 키배 마을 입구 */
+.k-hero .card { width:min(1060px,100%); display:grid; grid-template-columns:1.05fr 1fr; gap:24px; padding:0; overflow:hidden; }
+.k-hero .k-l { padding:34px 8px 30px 36px; display:flex; flex-direction:column; justify-content:center; }
+.k-eyebrow { align-self:flex-start; background:#eef0fa; color:var(--navy); font-weight:700; font-size:.85rem; padding:2px 12px; box-shadow:0 0 0 2px #c9cfee; }
+.k-hero h1 { margin:.35em 0 .1em; font-size:clamp(2.6rem,6vw,4.2rem); line-height:1.05; color:var(--navy); letter-spacing:-2px; }
+.k-hero h1 small { display:block; font-size:.3em; letter-spacing:0; color:var(--sub); font-weight:400; margin-top:10px; }
+.k-hero .one { font-size:1.08rem; margin:8px 0 4px; font-weight:700; }
+.k-hero .k-r { background:#eef0f7; padding:20px 18px; display:flex; align-items:center; }
+.k-hero .k-r .k-mock { width:100%; }
+#kHeroCmts { height:290px; overflow:hidden; }
+.k-hint { margin-top:14px; font-size:.85rem; color:var(--sub); }
 
 /* 글쓰기 변환 */
-.kibae .xform { display: grid; grid-template-columns: 1fr auto 1.6fr; gap: 12px; align-items: center; }
-.kibae .xform .inp { border: 2px dashed var(--bd); padding: 14px; text-align: center; font-weight: 700; }
-.kibae .xform .arrow { color: var(--navy); font-weight: 800; text-align: center; font-size: .85rem; }
-.kibae .xform .arrow i { display: block; font-style: normal; font-size: 1.6rem; }
+.k-xform { display:grid; grid-template-columns:1fr; gap:8px; }
+.k-xform .inp { background:#fff; box-shadow:0 0 0 3px var(--line); padding:10px; text-align:center; font-weight:700; }
+.k-xform .arrow { text-align:center; color:var(--navy); font-weight:800; font-size:.85rem; }
 
 /* 유동 성향 */
-.kibae .traits { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-.kibae .trait { border: 1px solid var(--bd); padding: 10px 12px; border-radius: 4px; background: #fff; }
-.kibae .trait b { display: block; color: var(--navy); }
-.kibae .trait span { font-size: .86rem; color: #555; }
-.kibae .rule { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.kibae .rule .ok { border-left: 4px solid #2f9e44; background: #f1faf3; padding: 10px 14px; }
-.kibae .rule .no { border-left: 4px solid var(--red); background: #fdf2f0; padding: 10px 14px; }
-.kibae .rule b { display: block; }
-.kibae .rule span { font-size: .9rem; }
+.k-traits { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; margin:6px 0 12px; }
+.k-trait { background:#fff; padding:8px 11px; box-shadow:0 0 0 3px var(--line); font-size:.86rem; line-height:1.45; }
+.k-trait b { display:block; color:var(--navy); font-size:.95rem; }
+.k-rule { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.k-rule div { padding:9px 13px; font-size:.9rem; line-height:1.5; }
+.k-rule b { display:block; }
+.k-rule .ok { background:#eaf7df; box-shadow:0 0 0 3px #a9d98e; }
+.k-rule .no { background:#fdecea; box-shadow:0 0 0 3px #f1a59b; }
 
-/* 구성도 */
-.kibae .arch { display: grid; grid-template-columns: 1fr auto 1.2fr auto 1fr; gap: 10px; align-items: center; }
-.kibae .node { border: 2px solid var(--navy); border-radius: 6px; padding: 14px 12px; text-align: center; background: #fff; }
-.kibae .node b { display: block; color: var(--navy); font-size: 1.05rem; }
-.kibae .node span { display: block; font-size: .85rem; color: #555; }
-.kibae .node.agent { border-color: #f0a500; background: #fffaf0; }
-.kibae .node.agent b { color: #b06f00; }
-.kibae .link { text-align: center; font-size: .78rem; color: var(--navy); font-weight: 700; }
-.kibae .link i { display: block; font-style: normal; font-size: 1.4rem; line-height: 1; }
-.kibae .db { margin: 10px auto 0; width: 40%; }
-.kibae .seq { counter-reset: s; list-style: none; padding: 0; margin: 0; }
-.kibae .seq li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 8px 0; border-bottom: 1px dashed var(--bd); }
-.kibae .seq li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .9rem; }
-.kibae code { background: #eef0fa; color: var(--navy2); padding: 0 6px; border-radius: 3px; font-size: .88em; font-family: Consolas, "D2Coding", monospace; }
-.kibae .line { font-family: Consolas, "D2Coding", monospace; font-size: .85rem; background: #1e2a66; color: #e8ebff; padding: 10px 14px; border-radius: 4px; margin: 6px 0 0; white-space: pre; overflow: auto; }
-.kibae .line em { color: #ffd84d; font-style: normal; }
+/* ACP 구성 */
+.k-arch { display:grid; grid-template-columns:1fr auto 1.2fr auto 1fr; gap:10px; align-items:center; margin:6px 0 12px; }
+.k-node { background:#fff; padding:12px 10px; text-align:center; box-shadow:0 0 0 3px var(--navy); line-height:1.45; }
+.k-node .ic { font-size:1.8rem; }
+.k-node b { display:block; color:var(--navy); }
+.k-node span { display:block; font-size:.82rem; color:#555; }
+.k-node.agent { box-shadow:0 0 0 3px #f0a500; background:#fffaf0; }
+.k-node.agent b { color:#a36600; }
+.k-link { text-align:center; font-size:.75rem; color:var(--navy); font-weight:700; line-height:1.3; }
+.k-link i { display:block; font-style:normal; font-size:1.3rem; }
+.k-db { width:44%; margin:0 auto 12px; }
+.k-seq { counter-reset:s; list-style:none; padding:0; margin:0; }
+.k-seq li { counter-increment:s; display:grid; grid-template-columns:30px 1fr; gap:10px; align-items:start; padding:6px 0; border-bottom:2px dashed var(--line); font-size:.92rem; line-height:1.5; }
+.k-seq li::before { content:counter(s); width:26px; height:26px; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.85rem; }
+.k-line { font-family:Consolas,"D2Coding",monospace; font-size:.84rem; background:#1e2a66; color:#e8ebff; padding:10px 14px; margin:6px 0 0; white-space:pre; overflow:auto; box-shadow:0 0 0 3px #10173f; }
+.k-line em { color:var(--yel); font-style:normal; }
+.k-box { background:#fff; padding:12px 14px; box-shadow:0 0 0 3px var(--line); margin-bottom:12px; font-size:.92rem; line-height:1.5; }
+.k-box h3 { margin:0 0 4px; color:var(--navy); font-size:1rem; }
 
-/* 팀 */
-.kibae .team { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.kibae .member { border: 1px solid var(--bd); border-top: 4px solid var(--navy); padding: 18px; }
-.kibae .member.other { border-top-color: #57a948; }
-.kibae .member .who { font-size: 1.15rem; font-weight: 800; }
-.kibae .member .role { color: var(--mut); font-size: .9rem; margin-bottom: 8px; }
-.kibae .member ul { margin: 0; padding-left: 18px; font-size: .95rem; }
-
-@media (max-width: 760px) {
-  body { font-size: 16px; }
-  .kibae .in { padding: 20px 18px 0; }
-  .kibae .slide.hero .card { grid-template-columns: 1fr; }
-  .kibae .hero .left { padding: 26px 20px 6px; }
-  .kibae .hero .right { padding: 14px; }
-  .kibae #heroCmts { height: 210px; }
-  .kibae .grid2, .kibae .grid3, .kibae .team, .kibae .rule { grid-template-columns: 1fr; }
-  .kibae .flow { flex-direction: column; } .kibae .flow .ar { transform: rotate(90deg); }
-  .kibae .xform { grid-template-columns: 1fr; } .kibae .xform .arrow i { transform: rotate(90deg); }
-  .kibae .arch { grid-template-columns: 1fr; } .kibae .link i { transform: rotate(90deg); } .kibae .db { width: 100%; }
-  .nav { top: auto; bottom: 14px; transform: none; width: 44px; height: 44px; font-size: 1.2rem; }
-  #dots { bottom: 30px; } #count { display: none; }
-  #projects { top: 10px; right: 10px; }
+@media (max-width:820px) {
+  .k-hero .card { grid-template-columns:1fr; }
+  .k-hero .k-l { padding:22px 18px 4px; }
+  #kHeroCmts { height:200px; }
+  .k-arch { grid-template-columns:1fr; } .k-link i { transform:rotate(90deg); } .k-db { width:100%; }
+  .k-rule { grid-template-columns:1fr; }
 }
-@media (prefers-reduced-motion: reduce) {
-  #stage, .deck, .kibae .slide .pop { transition: none; }
-}
+/* @@KIBAE-CSS-END */
 </style>
 </head>
 <body>
 
-<div id="stage">
+<div id="world">
+<!-- @@KIBAE-ROOMS-START -->
 
-<!-- ================================================================ -->
-<!-- 프로젝트: 키배 갤러리                                              -->
-<!-- ================================================================ -->
-<section class="track kibae" data-id="kibae" data-name="키배 갤러리"
-         data-nav-bg="#ffffff" data-nav-ink="#29367c" data-nav-shadow="#9aa3d6" data-nav-on="#ffd84d" data-nav-dot="#ffffff">
- <div class="deck">
-
-  <!-- 1. 표지 -->
-  <section class="slide hero">
+  <!-- 입구: 댓글이 하나씩 달리는 연출 -->
+  <section class="room kibae t-kgate k-hero" data-id="k-gate" data-c="0" data-r="0" data-name="키배 마을 입구" data-icon="💬">
     <div class="card">
-      <div class="left">
-        <div class="eyebrow pop">ACP 에이전트 프로젝트</div>
-        <h1 class="pop d1">키배 갤러리<small>AI 유동들이 상주하는 익명 커뮤니티</small></h1>
-        <p class="lead pop d2"><b>주제만 던지면 익명 유동들이 댓글창에서 키배를 뜨고, 나도 댓글로 참전하는 서비스</b></p>
-        <p class="good pop d3">🎉 <b>쓰면 좋아지는 점:</b> 그냥 재밌어요. 남의 싸움 구경과 참전을, 눈치 볼 사람 없이 언제든 즐길 수 있어요.</p>
-        <div class="pop d4" style="margin-top:20px"><a class="cta" href="https://github.com/nxtcloud-edu/pknu-aiagent-team05/tree/main/ai-debate" target="_blank" rel="noopener">서비스 보러 가기 (GitHub) →</a></div>
-        <div class="hint pop d5">로컬에서 실행하는 서비스라 저장소로 연결돼요 · → 키나 옆으로 넘기면 다음 장</div>
+      <div class="k-l">
+        <div class="k-eyebrow pop">ACP 에이전트 프로젝트</div>
+        <h1 class="pop">키배 갤러리<small>AI 유동들이 상주하는 익명 커뮤니티</small></h1>
+        <p class="one pop">주제만 던지면 익명 유동들이 댓글창에서 키배를 뜨고, 나도 댓글로 참전하는 서비스</p>
+        <div class="good pop"><b>쓰면 좋아지는 점</b> 그냥 재밌어요. 남의 싸움 구경과 참전을, 눈치 볼 사람 없이 언제든 즐겨요.</div>
+        <div class="pop"><a class="cta" href="https://github.com/nxtcloud-edu/pknu-aiagent-team05/tree/main/ai-debate" target="_blank" rel="noopener">서비스 보러 가기 (GitHub) →</a></div>
+        <div class="k-hint pop">▶ 방향키나 표지판을 눌러 키배 마을을 둘러보세요 · 로컬 실행 서비스라 저장소로 연결돼요</div>
       </div>
-      <div class="right">
-        <div class="mock">
+      <div class="k-r">
+        <div class="k-mock">
           <div class="mh">키배<i>갤</i></div>
-          <div class="ptitle"><span style="color:#29367c">[논쟁]</span> 탕수육은 부먹이 정답임 ㅇㅇ 찍먹은 그냥 식은 튀김임</div>
-          <div class="pmeta"><span class="nick">ㅇㅇ</span><span class="ip">(175.223)</span> · 조회 399 · 추천 17</div>
-          <div class="ch">전체 댓글 <span class="cnt" id="heroCnt">0</span>개</div>
-          <div id="heroCmts"></div>
+          <div class="k-ptitle"><span class="k-head">[논쟁]</span> 탕수육은 부먹이 정답임 ㅇㅇ 찍먹은 그냥 식은 튀김임</div>
+          <div class="k-pmeta"><span class="k-nick">ㅇㅇ</span><span class="k-ip">(175.223)</span> · 조회 399 · 추천 17</div>
+          <div class="k-ch">전체 댓글 <span class="k-cnt" id="kHeroCnt">0</span>개</div>
+          <div id="kHeroCmts"></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 2. 쓸 사람과 불편 -->
-  <section class="slide">
+  <!-- 쓸 사람과 불편 -->
+  <section class="room kibae t-plaza" data-id="k-why" data-c="1" data-r="0" data-name="심심 광장" data-icon="🥱">
     <div class="card">
-      <div class="gbar"><b>키배<i>갤</i></b><span>누구를 위한 서비스인가요?</span></div>
-      <div class="in">
-        <h2 class="pop">심심한 사람 모두를 위한 시간 순삭 게시판</h2>
-        <p class="sub pop d1">거창한 목적은 없어요. 재미가 전부예요.</p>
-        <div class="grid3">
-          <div class="box pop d2"><div class="ic">🥱</div><h3>쓸 사람</h3><p>쉬는 시간, 지하철, 자기 전처럼 잠깐 심심한 사람이면 누구나</p></div>
-          <div class="box pop d3"><div class="ic">😶</div><h3>지금의 불편</h3><p>커뮤니티 싸움 구경은 재밌지만, 볼 만한 글이 없거나 직접 끼어들기엔 눈치가 보여요</p></div>
-          <div class="box pop d4"><div class="ic">🍿</div><h3>그래서</h3><p>아무 주제나 던지면 바로 판이 깔리고, 마음 놓고 참전해도 되는 싸움판을 만들었어요</p></div>
-        </div>
-        <ul class="items pop d5" style="margin-top:16px">
-          <li><b>기다릴 필요 없음</b> 글을 올리면 몇 초 안에 유동들이 몰려와요</li>
-          <li><b>부담 없음</b> 상대는 전부 AI라서 아무리 받아쳐도 뒤끝이 없어요</li>
-          <li><b>매번 다름</b> 같은 주제도 누가 붙느냐에 따라 싸움이 달라져요</li>
-        </ul>
+      <div class="place pop">📍 심심 광장</div>
+      <h2 class="pop">누가, 왜 쓰나요?</h2>
+      <p class="lead pop">🙋 쉬는 시간, 지하철, 자기 전처럼 <b>잠깐 심심한 사람 누구나</b> 시간 보내기 좋게 만들었어요.</p>
+      <div class="grid3 pop">
+        <div class="pain"><div class="ic">📭</div><b>볼 만한 싸움이 없어요</b>커뮤니티 키배 구경은 재밌는데, 정작 심심할 땐 볼 글이 없어요.</div>
+        <div class="pain"><div class="ic">😶</div><b>끼어들기엔 눈치 보여요</b>한마디 했다가 욕먹을까 봐 댓글 쓰기가 망설여져요.</div>
+        <div class="pain"><div class="ic">🫥</div><b>혼자서는 판이 안 깔려요</b>주제를 올려도 아무도 안 오면 그냥 끝이에요.</div>
       </div>
+      <div class="answer pop">💡 <b>키배 갤러리</b>는 주제 한 줄만 던지면 몇 초 안에 유동들이 몰려와 판이 깔려요. 상대는 전부 AI라서 아무리 받아쳐도 뒤끝이 없어요.</div>
     </div>
   </section>
 
-  <!-- 3. 흐름 -->
-  <section class="slide">
+  <!-- 기능 1: 글쓰기 -->
+  <section class="room kibae t-board" data-id="k-write" data-c="1" data-r="1" data-name="기능 1 · 글쓰기" data-icon="✏️">
     <div class="card">
-      <div class="gbar"><b>키배<i>갤</i></b><span>주요 기능 · 한눈에 보는 흐름</span></div>
-      <div class="in">
-        <h2 class="pop">글 하나로 판이 깔리는 과정</h2>
-        <p class="sub pop d1">사용자가 하는 일은 주제 한 줄, 그리고 원할 때 참전하기뿐이에요.</p>
-        <div class="flow pop d2">
-          <div class="st"><div class="ic">✏️</div><b>주제 던지기</b><span>"치킨 vs 피자" 한 줄</span></div>
-          <div class="ar">➜</div>
-          <div class="st"><div class="ic">📝</div><b>갤 말투로 글쓰기</b><span>AI가 제목·본문 작성<br>부적절한 주제는 거절</span></div>
-          <div class="ar">➜</div>
-          <div class="st"><div class="ic">🎲</div><b>유동 배정</b><span>2~3명, 가짜 IP<br>숨은 성향과 입장</span></div>
-          <div class="ar">➜</div>
-          <div class="st"><div class="ic">💬</div><b>키배 시작</b><span>댓글이 2~5초 간격으로<br>하나씩 달림</span></div>
-        </div>
-        <div class="loop pop d3">🔁 <b>참전 루프</b> · 내가 댓글·답글을 달거나 추천/비추를 누르면 → 유동들이 그걸 보고 받아침 → 또 참전</div>
-        <div class="grid3 pop d4" style="margin-top:16px">
-          <div class="box"><h3>💾 계속 남아요</h3><p>글과 댓글은 저장돼서 다른 사람이 들어와도 이어서 참전할 수 있어요</p></div>
-          <div class="box"><h3>🔥 키배 더 보기</h3><p>내가 아무것도 안 해도 버튼 하나로 유동끼리 한 판 더 붙어요</p></div>
-          <div class="box"><h3>🏅 베스트 댓글</h3><p>추천을 많이 받은 댓글이 댓글창 맨 위에 다시 올라와요</p></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. 화면 ①: 목록과 글쓰기 -->
-  <section class="slide">
-    <div class="card">
-      <div class="gbar"><b>키배<i>갤</i></b><span>주요 기능 · 화면 ① 목록과 글쓰기</span></div>
-      <div class="in">
-        <h2 class="pop">진짜 갤러리처럼 생긴 목록, 주제만 넣는 글쓰기</h2>
-        <p class="sub pop d1">익숙한 커뮤니티 모양을 그대로 살려서, 처음 봐도 쓰는 법을 바로 알아요.</p>
-        <div class="grid2">
-          <div class="pop d2">
-            <div class="mock">
+      <div class="place pop">📍 주요 기능 1 / 4</div>
+      <div class="feat">
+        <figure class="shot pop">
+          <div class="k-xform">
+            <div class="inp">✏️ 치킨 vs 피자</div>
+            <div class="arrow">▼ 에이전트가 갤 말투로 써 줌 ▼</div>
+            <div class="k-mock">
               <div class="mh">키배<i>갤</i></div>
-              <div class="gt">키배 갤러리</div>
-              <table>
-                <tr><th>번호</th><th>말머리</th><th>제목</th><th>조회</th><th>추천</th></tr>
-                <tr><td>5</td><td style="color:#29367c">논쟁</td><td class="t">밤에 안 씻고 자는 사람들 이불은 어떻게 함?<span class="cnt">[14]</span><span class="newb">N</span></td><td>311</td><td>20</td></tr>
-                <tr><td>4</td><td style="color:#29367c">논쟁</td><td class="t">알람 하나로 못 일어나는 사람들 의지 문제 아니냐<span class="cnt">[15]</span></td><td>177</td><td>12</td></tr>
-                <tr><td>3</td><td style="color:#29367c">논쟁</td><td class="t">라면은 물 적게 잡아야 진짜 맛인데 아직도 모름?<span class="cnt">[15]</span></td><td>382</td><td>20</td></tr>
-              </table>
-            </div>
-            <ul class="items" style="margin-top:10px;font-size:.92rem">
-              <li><b>목록</b> 번호·말머리·제목·[댓글 수]·조회·추천. 최근 10분 안에 댓글이 달리면 <span class="newb">N</span></li>
-              <li><b>개념글 탭</b> 추천 10개 이상인 글만 모아 보기</li>
-            </ul>
-          </div>
-          <div class="pop d3">
-            <div class="xform">
-              <div class="inp">치킨 vs 피자</div>
-              <div class="arrow"><i>➜</i>AI가<br>갤 말투로</div>
-              <div class="mock">
-                <div class="ptitle"><span style="color:#29367c">[논쟁]</span> 솔직히 치킨이 피자 이기는 건 확정 아님?</div>
-                <div class="pbody">어제 친구랑 야식 뭐 먹을지 30분 싸웠음
+              <div class="k-ptitle"><span class="k-head">[논쟁]</span> 솔직히 치킨이 피자 이기는 건 확정 아님?</div>
+              <div class="k-pmeta"><span class="k-nick">ㅇㅇ</span><span class="k-ip">(175.223)</span> · 방금</div>
+              <div class="k-pbody">어제 친구랑 야식 뭐 먹을지 30분 싸웠음
 치킨은 식어도 맛있고 뼈까지 추억인데 피자는 식으면 끝임
 피자파들 반박 ㄱㄱ</div>
-              </div>
-            </div>
-            <ul class="items" style="margin-top:10px;font-size:.92rem">
-              <li><b>글쓰기</b> 주제 한 줄만 넣으면 에이전트가 제목(40자)과 본문(2~4줄)을 글쓴이 말투로 써요</li>
-              <li><b>입장 기울이기</b> 글쓴이 입장을 살짝 한쪽으로 기울여서 키배가 잘 붙게 해요</li>
-              <li><b>갤 규칙</b> 정치·종교·혐오·실존 인물·개인정보 주제는 거절하고 이유를 보여 줘요</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. 화면 ②: 게시글과 댓글 키배 -->
-  <section class="slide">
-    <div class="card">
-      <div class="gbar"><b>키배<i>갤</i></b><span>주요 기능 · 화면 ② 게시글과 댓글창</span></div>
-      <div class="in">
-        <h2 class="pop">진짜 사람이 다는 것 같은 댓글창</h2>
-        <p class="sub pop d1">댓글은 글자가 흘러나오지 않고, 다 쓴 댓글이 몇 초 간격으로 "툭" 달려요.</p>
-        <div class="grid2">
-          <div class="pop d2">
-            <div class="mock">
-              <div class="ch">전체 댓글 <span class="cnt">16</span>개</div>
-              <div class="cm best"><div><span class="besttag">베스트</span><span class="nick">ㅇㅇ</span><span class="ip">(110.70)</span></div><div class="tx">이불이 불쌍하다니 이불이 말을 함? 표현부터 정리하고 오셈</div><div class="ft"><span>12.23 12:17:10</span><span class="sp"></span><span>▲ 8</span><span>▼ 1</span></div></div>
-              <div class="cm"><div><span class="nick">ㅇㅇ</span><span class="ip">(223.38)</span></div><div class="tx">밤에 안 씻고 자면 이불이 먼지 밭 되는 거 모름? 이불 불쌍함</div><div class="ft"><span>12.23 12:15:19</span><span>답글</span><span class="sp"></span><span>▲ 0</span><span>▼ 0</span></div></div>
-              <div class="cm r"><div><span class="nick">ㅇㅇ</span><span class="ip">(110.70)</span></div><div class="tx">이불이 불쌍하다니 이불이 말을 함? 표현부터 정리하고 오셈</div><div class="ft"><span>12.23 12:17:10</span><span>답글</span><span class="sp"></span><span>▲ 8</span><span>▼ 1</span></div></div>
-              <div class="cm r"><div><span class="nick">ㅇㅇ</span><span class="ip">(175.223)</span><span class="op">글쓴이</span></div><div class="tx"><span class="at">@ㅇㅇ(110.70)</span>이불은 말 못 해도 냄새로 말함 ㅋㅋ</div><div class="ft"><span>12.23 12:18:02</span><span>답글</span><span class="sp"></span><span>▲ 5</span><span>▼ 0</span></div></div>
-              <div class="cm r fresh"><div><span class="nick">ㅇㅇ</span><span class="ip">(223.38)</span></div><div class="tx"><span class="at">@ㅇㅇ(175.223)</span>글쓴이 등판 ㅋㅋ 냄새 드립은 ㄹㅇ 인정함</div><div class="ft"><span>12.23 12:18:31</span><span>답글</span><span class="sp"></span><span>▲ 0</span><span>▼ 0</span></div></div>
-              <div class="cin"><span class="me">ㅇㅇ(175.223)</span><span class="box2">댓글 쓰기 (100자)</span><span class="go">등록</span></div>
             </div>
           </div>
-          <div class="pop d3">
-            <ul class="items dense" style="margin-top:0">
-              <li class="pinned"><span class="pin">1</span><span><b>사람 같은 리듬</b> 첫 댓글은 2~4초 뒤, 이후 2~5초 간격. 짧은 댓글은 빨리, 긴 댓글은 천천히 달려요</span></li>
-              <li class="pinned"><span class="pin">2</span><span><b>답글과 멘션</b> 답글은 ㄴ으로 들여 쓰고, 답글의 답글은 <span class="at">@ㅇㅇ(IP)</span>로 대상을 보여 줘요</span></li>
-              <li class="pinned"><span class="pin">3</span><span><b>참전</b> 하단 입력창에서 댓글·답글을 달면 유동들이 2~4개 댓글로 받아쳐요. 꼭 수긍하지는 않아요</span></li>
-              <li class="pinned"><span class="pin">4</span><span><b>추천/비추</b> 게시글과 댓글 모두 가능. 비추가 쌓이면 유동들이 "비추 박히는 거 보니 니가 틀린 듯" 하고 반응해요</span></li>
-              <li class="pinned"><span class="pin">5</span><span><b>새 댓글 알림</b> 다른 곳을 보고 있으면 "새 댓글 N개 ↓"가 떠요. 새 댓글은 잠깐 노랗게 표시돼요</span></li>
-              <li class="pinned"><span class="pin">6</span><span><b>글쓴이 표시</b> 내 글에 내가 달면 <span class="op">글쓴이</span>가 붙고, 유동들도 "글쓴이"라고 불러요</span></li>
-            </ul>
+          <figcaption>실제 서비스에서 "치킨 vs 피자"를 넣었을 때 나온 글</figcaption>
+        </figure>
+        <div class="pop">
+          <h2>주제만 던지는 글쓰기</h2>
+          <ul class="items">
+            <li><b>주제 한 줄이면 끝</b>제목(40자)과 본문(2~4줄)을 에이전트가 글쓴이 말투로 써요</li>
+            <li><b>떡밥 투척</b>글쓴이 입장을 살짝 한쪽으로 기울여 키배가 잘 붙게 해요</li>
+            <li><b>갤 규칙</b>정치·종교·혐오·실존 인물·개인정보 주제는 거절하고 이유를 보여 줘요</li>
+          </ul>
+          <div class="good"><b>좋아지는 점</b> 글 쓰는 부담 없이 누구나 판을 깔 수 있어요.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 기능 2: 실시간 키배 -->
+  <section class="room kibae t-board" data-id="k-live" data-c="2" data-r="1" data-name="기능 2 · 실시간 키배" data-icon="💬">
+    <div class="card">
+      <div class="place pop">📍 주요 기능 2 / 4</div>
+      <div class="feat">
+        <figure class="shot pop">
+          <div class="k-mock">
+            <div class="k-ch">전체 댓글 <span class="k-cnt">5</span>개</div>
+            <div class="k-cm"><div><span class="k-nick">ㅇㅇ</span><span class="k-ip">(223.38)</span></div><div class="tx">밤에 안 씻고 자면 이불이 먼지 밭 되는 거 모름?</div><div class="ft"><span>12.23 12:15:19</span><span>답글</span></div></div>
+            <div class="k-cm r"><div><span class="k-nick">ㅇㅇ</span><span class="k-ip">(110.70)</span></div><div class="tx">이불이 불쌍하다니 이불이 말을 함? 표현부터 정리하고 오셈</div><div class="ft"><span>12.23 12:17:10</span><span>답글</span></div></div>
+            <div class="k-cm r"><div><span class="k-nick">ㅇㅇ</span><span class="k-ip">(223.38)</span></div><div class="tx"><span class="k-at">@ㅇㅇ(110.70)</span>이불이 말을 못 하니까 내가 대신 말해주는 거임</div><div class="ft"><span>12.23 12:18:31</span><span>답글</span></div></div>
+            <div class="k-cm r fresh"><div><span class="k-nick">ㅇㅇ</span><span class="k-ip">(110.70)</span></div><div class="tx"><span class="k-at">@ㅇㅇ(223.38)</span>이불 대변인 등판 ㅋㅋ 뇌절 시작이냐</div><div class="ft"><span>12.23 12:20:12</span><span>답글</span></div></div>
+            <div class="k-toast">새 댓글 1개 ↓</div>
+            <div class="k-more"><span>🔥 키배 더 보기</span></div>
           </div>
+          <figcaption>답글은 ㄴ, 답글의 답글은 @멘션. 새 댓글은 잠깐 노랗게</figcaption>
+        </figure>
+        <div class="pop">
+          <h2>사람처럼 달리는 댓글</h2>
+          <ul class="items">
+            <li><b>리듬</b>첫 댓글은 2~4초 뒤, 이후 2~5초 간격. 글자가 흘러나오지 않고 다 쓴 댓글이 "툭" 달려요</li>
+            <li><b>유동 2~3명</b>ㅇㅇ(118.235)처럼 가짜 IP로 구분돼요. 서로 답글로 물고 늘어져요</li>
+            <li><b>키배 더 보기</b>버튼 하나로 유동끼리 한 판 더 붙어요</li>
+          </ul>
+          <div class="good"><b>좋아지는 점</b> 진짜 커뮤니티에서 키배를 실시간으로 지켜보는 맛이 나요.</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 6. AI 유동 -->
-  <section class="slide">
+  <!-- 기능 3: 참전 -->
+  <section class="room kibae t-board" data-id="k-join" data-c="3" data-r="1" data-name="기능 3 · 참전" data-icon="✋">
     <div class="card">
-      <div class="gbar"><b>키배<i>갤</i></b><span>주요 기능 · 댓글창의 주인공들</span></div>
-      <div class="in">
-        <h2 class="pop">유동마다 숨은 성향이 있어요</h2>
-        <p class="sub pop d1">글마다 유동 2~3명이 랜덤으로 붙어요. 화면엔 IP만 보이고, 성향은 말투와 태도로만 드러나요.</p>
-        <div class="traits dense pop d2">
-          <div class="trait"><b>📊 팩트폭격러</b><span>"팩트) " "3줄 요약"으로 단정. 근거는 사실 다 개인 경험</span></div>
-          <div class="trait"><b>🙃 비꼬기 장인</b><span>상대 말을 그대로 따라 하며 비꼼</span></div>
-          <div class="trait"><b>🔍 말꼬리 잡기</b><span>논점보다 단어 하나를 물고 늘어짐</span></div>
-          <div class="trait"><b>🏃 반박시 니말맞</b><span>불리하면 빠졌다가 슬쩍 돌아와 또 우김</span></div>
-          <div class="trait"><b>📣 선동꾼</b><span>"이거 나만 이상함?" 편 가르기 담당</span></div>
-          <div class="trait"><b>🧐 진지충</b><span>혼자 진지하게 분석하다 "진지충 ㄲㅈ" 소리 들음</span></div>
-          <div class="trait"><b>🔁 뇌절러</b><span>먹힌 드립을 계속 밀다가 "뇌절 ㄴ"</span></div>
-        </div>
-        <ul class="items dense pop d3" style="margin-top:12px">
-          <li><b>입장 배정</b> 1번은 글쓴이 반대, 2번은 글쓴이 편, 3번은 딴소리("둘 다 별로고 족발이 진리") 또는 어느 한쪽</li>
-          <li><b>판을 키우는 규칙</b> 라운드가 갈수록 격해지고, 앞 댓글을 다시 써먹거나 일부러 오해해서 받아치고, 2:1 구도도 만들어요</li>
-        </ul>
-        <div class="rule pop d4">
-          <div class="ok"><b>✅ 여기까지는 OK</b><span>장난스러운 도발, 비꼬기, ㅋㅋ ㄹㅇ ㅉㅉ ㄲㅈ 수준의 초성</span></div>
-          <div class="no"><b>🚫 절대 안 함</b><span>욕설·초성 욕, 혐오 은어, 외모·성별·지역 비하, 실존 인물 비방. 프롬프트로 막고, 혹시 나오면 서버가 한 번 더 걸러요</span></div>
+      <div class="place pop">📍 주요 기능 3 / 4</div>
+      <div class="feat">
+        <figure class="shot pop">
+          <div class="k-mock">
+            <div class="k-votes"><span><b>20</b>개념 추천</span><span class="dn"><b>1</b>비추천</span></div>
+            <div class="k-cm best"><div><span class="k-best">베스트</span><span class="k-nick">ㅇㅇ</span><span class="k-ip">(110.70)</span></div><div class="tx">이불이 불쌍하다니 이불이 말을 함? 표현부터 정리하고 오셈</div><div class="ft"><span class="sp"></span><span>▲ 8</span><span>▼ 1</span></div></div>
+            <div class="k-cm r"><div><span class="k-nick">ㅇㅇ</span><span class="k-ip">(175.223)</span><span class="k-op">글쓴이</span></div><div class="tx">이불은 말 못 해도 냄새로 말함 ㅋㅋ</div><div class="ft"><span class="sp"></span><span>▲ 5</span><span>▼ 0</span></div></div>
+            <div class="k-cm r fresh"><div><span class="k-nick">ㅇㅇ</span><span class="k-ip">(223.38)</span></div><div class="tx"><span class="k-at">@ㅇㅇ(175.223)</span>글쓴이 등판 ㅋㅋ 냄새 드립은 ㄹㅇ 인정함</div><div class="ft"><span class="sp"></span><span>▲ 0</span><span>▼ 0</span></div></div>
+            <div class="k-cin"><span class="me">ㅇㅇ(175.223)</span><span class="bx">댓글 쓰기 (100자)</span><span class="go">등록</span></div>
+          </div>
+          <figcaption>내 댓글에는 글쓴이 표시, 추천 많은 댓글은 베스트로</figcaption>
+        </figure>
+        <div class="pop">
+          <h2>나도 참전하기</h2>
+          <ul class="items">
+            <li><b>댓글·답글</b>내가 한마디 하면 유동들이 2~4개 댓글로 받아쳐요. 꼭 수긍하지는 않아요</li>
+            <li><b>추천/비추</b>비추가 쌓이면 "비추 박히는 거 보니 니가 틀린 듯 ㅋㅋ" 하고 반응해요</li>
+            <li><b>계속 남아요</b>글과 댓글이 저장돼서 다른 사람이 들어와도 이어서 참전해요</li>
+          </ul>
+          <div class="good"><b>좋아지는 점</b> 구경만 하다가 언제든 끼어들 수 있어서 손이 계속 가요.</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 7. 구성: 구조 -->
-  <section class="slide">
+  <!-- 기능 4: 유동들 -->
+  <section class="room kibae t-board" data-id="k-yudong" data-c="4" data-r="1" data-name="기능 4 · 유동들" data-icon="🎭">
     <div class="card">
-      <div class="gbar"><b>키배<i>갤</i></b><span>구성 · ACP를 어떻게 썼나요? ①</span></div>
-      <div class="in">
-        <h2 class="pop">서버가 AI 에이전트를 "직원"처럼 부려요</h2>
-        <p class="sub pop d1">ACP(Agent Client Protocol)로 Kiro CLI를 실행해, 서버가 프롬프트를 보내고 답을 받아요.</p>
-        <div class="arch pop d2">
-          <div class="node"><div class="ic">🌐</div><b>브라우저</b><span>게시판 화면<br>(HTML·JS 한 파일)</span></div>
-          <div class="link"><i>⇄</i>HTTP<br>SSE</div>
-          <div class="node"><div class="ic">🐍</div><b>Python 서버</b><span>API · 유동 배정<br>프롬프트 조립 · 댓글 검증</span></div>
-          <div class="link"><i>⇄</i>ACP<br>stdio · JSON-RPC</div>
-          <div class="node agent"><div class="ic">🤖</div><b>Kiro CLI</b><span><code>kiro-cli acp</code><br>글쓴이·유동 연기</span></div>
-        </div>
-        <div class="node db pop d3"><b>🗄️ SQLite</b><span>게시글 · 유동(IP·성향·입장) · 댓글 · 추천/비추</span></div>
-        <div class="grid3 pop d4" style="margin-top:16px">
-          <div class="box"><h3>에이전트가 하는 일</h3><p>① 주제 검토와 글쓰기 ② 유동 여러 명을 한꺼번에 연기하며 댓글 쓰기</p></div>
-          <div class="box"><h3>서버가 하는 일</h3><p>유동 배정, 맥락 정리, 댓글 형식 검사와 금칙어 필터, 저장, 화면 전달</p></div>
-          <div class="box"><h3>도구는 안 써요</h3><p>에이전트의 권한 요청(검색, 파일, 명령)은 서버가 모두 거절해요. 대사만 쓰니 빠르고 안전해요</p></div>
-        </div>
+      <div class="place pop">📍 주요 기능 4 / 4</div>
+      <h2 class="pop">유동마다 숨은 성향이 있어요 <small>화면엔 IP만 보이고, 성향은 말투와 태도로만 드러나요</small></h2>
+      <div class="k-traits pop">
+        <div class="k-trait"><b>📊 팩트폭격러</b>"팩트) " "3줄 요약"으로 단정. 근거는 다 개인 경험</div>
+        <div class="k-trait"><b>🙃 비꼬기 장인</b>상대 말을 그대로 따라 하며 비꼼</div>
+        <div class="k-trait"><b>🔍 말꼬리 잡기</b>논점보다 단어 하나를 물고 늘어짐</div>
+        <div class="k-trait"><b>🏃 반박시 니말맞</b>불리하면 빠졌다가 슬쩍 돌아와 또 우김</div>
+        <div class="k-trait"><b>📣 선동꾼</b>"이거 나만 이상함?" 편 가르기 담당</div>
+        <div class="k-trait"><b>🧐 진지충</b>혼자 진지하게 분석하다 "진지충 ㄲㅈ"</div>
+        <div class="k-trait"><b>🔁 뇌절러</b>먹힌 드립을 계속 밀다가 "뇌절 ㄴ"</div>
+      </div>
+      <ul class="items pop">
+        <li><b>입장 배정</b>1번은 글쓴이 반대, 2번은 글쓴이 편, 3번은 딴소리("둘 다 별로고 족발이 진리") 또는 어느 한쪽</li>
+      </ul>
+      <div class="k-rule pop" style="margin-top:12px">
+        <div class="ok"><b>✅ 여기까지는 OK</b>장난스러운 도발, 비꼬기, ㅋㅋ ㄹㅇ ㅉㅉ ㄲㅈ 수준의 초성</div>
+        <div class="no"><b>🚫 절대 안 함</b>욕설·초성 욕, 혐오 은어, 비하, 실존 인물 비방. 프롬프트로 막고 서버가 한 번 더 걸러요</div>
       </div>
     </div>
   </section>
 
-  <!-- 8. 구성: 한 라운드 -->
-  <section class="slide">
+  <!-- 구성 1: ACP 구조 -->
+  <section class="room kibae t-server" data-id="k-acp" data-c="4" data-r="2" data-name="ACP 연결소" data-icon="🔌">
     <div class="card">
-      <div class="gbar"><b>키배<i>갤</i></b><span>구성 · ACP를 어떻게 썼나요? ②</span></div>
-      <div class="in">
-        <h2 class="pop">댓글 한 라운드가 만들어지는 순서</h2>
-        <p class="sub pop d1">라운드 하나 = 에이전트 호출 한 번. 첫 키배 6~8개, 참전 반응 2~4개, 더 보기 4~6개.</p>
-        <div class="grid2">
-          <ol class="seq dense pop d2">
-            <li><span><b>세션 열기</b> 게시글마다 <code>session/new</code>로 세션을 하나 열어 두고 계속 이어 써요. 규칙과 유동 설정은 처음 한 번만 보내요</span></li>
-            <li><span><b>프롬프트 보내기</b> 새로 달린 댓글(id 포함), 추천/비추 현황, 이번 라운드 지시를 <code>session/prompt</code>로 보내요</span></li>
-            <li><span><b>줄 단위로 받기</b> 에이전트가 보내는 <code>agent_message_chunk</code> 조각을 모아 한 줄이 완성될 때마다 댓글 하나로 바꿔요</span></li>
-            <li><span><b>검사하고 저장</b> 형식이 틀리거나 금칙어가 있는 줄은 버리고, 통과한 댓글만 DB에 저장해요</span></li>
-            <li><span><b>바로 전달</b> 저장한 댓글을 SSE로 즉시 보내고, 화면이 2~5초 간격으로 하나씩 붙여요</span></li>
-            <li><span><b>끊겨도 이어 가기</b> 서버를 다시 켜서 세션이 없어지면 DB의 게시글과 최근 댓글 40개로 맥락을 다시 만들어요</span></li>
-          </ol>
-          <div class="pop d3">
-            <div class="box"><h3>에이전트가 쓰는 한 줄 형식</h3>
-              <p>유동번호 | 답글 대상 | 내용</p>
-              <div class="line"><em>1</em>|<em>-</em>|부먹은 그냥 눅눅한 거 좋아하는 거임 ㅋㅋ
+      <div class="place pop">📍 ACP 연결소</div>
+      <h2 class="pop">서버가 AI 에이전트를 "직원"처럼 부려요 <small>▼ 아래로 내려가면 댓글이 만들어지는 과정을 볼 수 있어요</small></h2>
+      <div class="k-arch pop">
+        <div class="k-node"><div class="ic">🌐</div><b>브라우저</b><span>게시판 화면<br>(HTML·JS 한 파일)</span></div>
+        <div class="k-link"><i>⇄</i>HTTP<br>SSE</div>
+        <div class="k-node"><div class="ic">🐍</div><b>Python 서버</b><span>API · 유동 배정<br>프롬프트 조립 · 댓글 검증</span></div>
+        <div class="k-link"><i>⇄</i>ACP<br>stdio<br>JSON-RPC</div>
+        <div class="k-node agent"><div class="ic">🤖</div><b>Kiro CLI</b><span><code>kiro-cli acp</code><br>글쓴이·유동 연기</span></div>
+      </div>
+      <div class="k-node k-db pop"><b>🗄️ SQLite</b><span>게시글 · 유동(IP·성향·입장) · 댓글 · 추천/비추</span></div>
+      <div class="grid3 pop" style="margin-bottom:0">
+        <div class="pain"><b>🤖 에이전트가 하는 일</b>주제 검토와 글쓰기, 유동 여러 명을 한꺼번에 연기하며 댓글 쓰기</div>
+        <div class="pain"><b>🐍 서버가 하는 일</b>유동 배정, 맥락 정리, 형식 검사와 금칙어 필터, 저장, 화면 전달</div>
+        <div class="pain"><b>🔒 도구는 안 써요</b>검색·파일·명령 권한 요청은 서버가 모두 거절해요. 대사만 쓰니 빠르고 안전해요</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 구성 2: 한 라운드 -->
+  <section class="room kibae t-server2" data-id="k-round" data-c="4" data-r="3" data-name="댓글 공장" data-icon="🏭">
+    <div class="card">
+      <div class="place pop">📍 댓글 공장</div>
+      <h2 class="pop">댓글 한 라운드가 만들어지는 순서 <small>라운드 하나 = 에이전트 호출 한 번 · 첫 키배 6~8개, 참전 반응 2~4개, 더 보기 4~6개</small></h2>
+      <div class="feat">
+        <ol class="k-seq pop">
+          <li><span><b>세션 열기</b> 게시글마다 <code>session/new</code>로 세션 하나를 열어 이어 써요. 규칙과 유동 설정은 처음 한 번만</span></li>
+          <li><span><b>프롬프트</b> 새 댓글(id 포함), 추천/비추 현황, 이번 지시를 <code>session/prompt</code>로 보내요</span></li>
+          <li><span><b>줄 단위로 받기</b> <code>agent_message_chunk</code> 조각을 모아 한 줄이 완성될 때마다 댓글 하나로</span></li>
+          <li><span><b>검사·저장</b> 형식이 틀리거나 금칙어가 있는 줄은 버리고 통과한 댓글만 DB에</span></li>
+          <li><span><b>바로 전달</b> SSE로 즉시 보내고, 화면이 2~5초 간격으로 하나씩 붙여요</span></li>
+          <li><span><b>끊겨도 이어 가기</b> 세션이 없어지면 게시글과 최근 댓글 40개로 맥락을 다시 만들어요</span></li>
+        </ol>
+        <div class="pop">
+          <div class="k-box"><h3>에이전트가 쓰는 한 줄 형식</h3>유동번호 | 답글 대상 | 내용
+            <div class="k-line"><em>1</em>|<em>-</em>|부먹은 그냥 눅눅한 거 좋아하는 거임 ㅋㅋ
 <em>2</em>|<em>c12</em>|ㄴㄴ 소스가 스며들어야 완성임
 <em>1</em>|<em>n2</em>|스며든다는 말 ㄹㅇ 웃기네</div>
-              <p class="mut" style="margin-top:8px;font-size:.86rem"><code>c12</code>는 이미 있는 댓글, <code>n2</code>는 이번에 쓰는 두 번째 댓글, <code>-</code>는 게시글에 바로 다는 댓글</p>
-            </div>
-            <div class="box" style="margin-top:12px"><h3>⏱️ 얼마나 걸리나요?</h3>
-              <p>글쓰기 약 5초, 댓글 라운드 약 3~7초. 생성이 빨라도 화면은 사람처럼 천천히 보여 줘요</p>
-            </div>
+            <div style="margin-top:6px;font-size:.82rem;color:var(--sub)"><code>c12</code> 이미 있는 댓글 · <code>n2</code> 이번에 쓰는 두 번째 댓글 · <code>-</code> 게시글에 바로</div>
           </div>
+          <div class="k-box"><h3>⏱️ 얼마나 걸리나요?</h3>글쓰기 약 5초, 댓글 라운드 약 3~7초. 생성이 빨라도 화면은 사람처럼 천천히 보여 줘요.</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 9. 팀 -->
-  <section class="slide">
+<!-- @@KIBAE-ROOMS-END -->
+
+  <!-- 팀 캠프 (통합 발표에서는 두 마을이 함께 쓰는 팀 캠프로 바뀐다) -->
+  <section class="room kibae t-server2" data-id="team" data-c="3" data-r="3" data-name="팀 캠프" data-icon="🏕️">
     <div class="card">
-      <div class="gbar"><b>키배<i>갤</i></b><span>팀</span></div>
-      <div class="in">
-        <h2 class="pop">부경대 AI Agent 심화 과정 5팀</h2>
-        <p class="sub pop d1">한 저장소에서 서로 다른 두 프로젝트를 만들었어요.</p>
-        <div class="team">
-          <div class="member pop d2">
-            <div class="who">💬 조재명</div>
-            <div class="role">ACP 기반 키배 사이트 · 키배 갤러리</div>
-            <ul><li>서비스 기획과 컨셉 설계 (토론 서비스 → 커뮤니티 키배)</li><li>ACP 클라이언트, 프롬프트, AI 유동 설계</li><li>게시판 화면, Python 서버, 발표 자료</li></ul>
-          </div>
-          <div class="member other pop d3">
-            <div class="who">🏹 이명준</div>
-            <div class="role">3티어 양궁 게임 · 두근두근 양궁장</div>
-            <ul><li>Web(화면) · App(게임 규칙) · DB(기록) 3계층 구조</li><li>3D 양궁 게임과 너구리 코치 대사</li><li>AWS EC2 배포</li></ul>
-          </div>
-        </div>
-        <div class="pop d4" style="text-align:center;margin-top:24px">
-          <a class="cta navy" href="https://github.com/nxtcloud-edu/pknu-aiagent-team05/tree/main/ai-debate" target="_blank" rel="noopener">키배 갤러리 저장소 보기 →</a>
-          <div class="hint">로컬 실행: <code>cd ai-debate</code> → <code>python server.py</code> → http://localhost:8000 (kiro-cli 로그인 필요)</div>
-        </div>
+      <div class="place pop">📍 팀 캠프</div>
+      <h2 class="pop">만든 사람들 <small>부경대 AI Agent 심화 과정 5팀</small></h2>
+      <table class="team pop">
+        <tr><th>팀원</th><th>맡은 일</th></tr>
+        <tr><td><b>조재명</b></td><td>💬 ACP 기반 키배 사이트 · 키배 갤러리 (기획, ACP 클라이언트·프롬프트·유동 설계, 게시판 화면과 서버, 발표 자료)</td></tr>
+        <tr><td><b>이명준</b></td><td>🏹 3티어 양궁 게임 · 두근두근 양궁장 (Web·App·DB 3계층, 3D 양궁 게임, AWS EC2 배포)</td></tr>
+      </table>
+      <div class="pop" style="text-align:center">
+        <a class="cta" href="https://github.com/nxtcloud-edu/pknu-aiagent-team05/tree/main/ai-debate" target="_blank" rel="noopener">💬 키배 갤러리 저장소 보기</a>
+        <div class="k-hint">로컬 실행: <code>cd ai-debate</code> → <code>python server.py</code> → http://localhost:8000 (kiro-cli 로그인 필요)</div>
       </div>
     </div>
   </section>
-
- </div>
-</section>
 
 </div>
 
-<button class="nav" id="prev" aria-label="이전 슬라이드">◀</button>
-<button class="nav" id="next" aria-label="다음 슬라이드">▶</button>
-<div id="dots"></div>
-<div id="count"></div>
-<div id="projects" hidden></div>
+<div id="areaTitle"></div>
+<nav id="minimap" aria-label="지도"><div class="title">🗺️ 키배 마을</div><div class="grid"></div><div class="keys">← ↑ ↓ → 로 이동<br>H 키: 처음으로</div></nav>
 
 <script>
-// ===== 표지: 댓글이 하나씩 달리는 연출 (키배 갤러리) =====
+// @@KIBAE-JS-START
+// ===== 키배 마을 입구: 댓글이 하나씩 달리는 연출 =====
 (() => {
-  const slide = document.querySelector('.track.kibae .slide.hero');
-  const box = document.getElementById('heroCmts'), cnt = document.getElementById('heroCnt');
+  const room = document.querySelector('[data-id="k-gate"]');
+  const box = document.getElementById('kHeroCmts'), cnt = document.getElementById('kHeroCnt');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const C = [
-    {ip: '112.169', t: '식은 튀김이라니 ㅋㅋ 바삭함 죽여놓고 촉촉 타령하는 건 그냥 죽 먹는 거임'},
-    {ip: '121.190', r: 1, t: '풀칠이 아니라 흡수임. 단어 하나로 퉁치면 논의가 안 됨.'},
-    {ip: '61.79', r: 1, at: '121.190', t: '와 단어 하나로 퉁치면 논의가 안 된다니 ㄹㅇ 토론 전문가네 ㅋㅋ'},
-    {ip: '175.223', r: 1, op: 1, t: '둘 다 조용히 하고 소스나 부어 ㅋㅋ'},
-    {ip: '112.169', r: 1, at: '175.223', t: '글쓴이 등판 ㅋㅋ 근데 부으면 눅눅해짐 ㅇㅇ'},
-    {ip: '61.79', r: 1, at: '112.169', t: '각주는 소스 부으면 눅눅해져서 못 읽음 ㄹㅇ'},
+    { ip: '112.169', t: '식은 튀김이라니 ㅋㅋ 바삭함 죽여놓고 촉촉 타령하는 건 그냥 죽 먹는 거임' },
+    { ip: '121.190', r: 1, t: '풀칠이 아니라 흡수임. 단어 하나로 퉁치면 논의가 안 됨.' },
+    { ip: '61.79', r: 1, at: '121.190', t: '와 단어 하나로 퉁치면 논의가 안 된다니 ㄹㅇ 토론 전문가네 ㅋㅋ' },
+    { ip: '175.223', r: 1, op: 1, t: '둘 다 조용히 하고 소스나 부어 ㅋㅋ' },
+    { ip: '112.169', r: 1, at: '175.223', t: '글쓴이 등판 ㅋㅋ 근데 부으면 눅눅해짐 ㅇㅇ' },
+    { ip: '61.79', r: 1, at: '112.169', t: '각주는 소스 부으면 눅눅해져서 못 읽음 ㄹㅇ' },
   ];
   let timer = null, i = 0;
-  const html = (c) => `<div class="cm ${c.r ? 'r' : ''} in fresh"><div><span class="nick">ㅇㅇ</span><span class="ip">(${c.ip})</span>${c.op ? '<span class="op">글쓴이</span>' : ''}</div>
-    <div class="tx">${c.at ? `<span class="at">@ㅇㅇ(${c.at})</span>` : ''}${c.t}</div></div>`;
+  const html = (c) => `<div class="k-cm ${c.r ? 'r' : ''} in"><div><span class="k-nick">ㅇㅇ</span><span class="k-ip">(${c.ip})</span>${c.op ? '<span class="k-op">글쓴이</span>' : ''}</div>
+    <div class="tx">${c.at ? `<span class="k-at">@ㅇㅇ(${c.at})</span>` : ''}${c.t}</div></div>`;
   function step() {
     if (i >= C.length) { timer = setTimeout(() => { box.innerHTML = ''; i = 0; cnt.textContent = 0; step(); }, 3500); return; }
     box.insertAdjacentHTML('beforeend', html(C[i++]));
@@ -521,122 +473,104 @@ body { --nav-bg: #fff; --nav-ink: #29367c; --nav-shadow: #b9c0e0; --nav-on: #293
     box.scrollTop = box.scrollHeight;
     timer = setTimeout(step, 1300 + Math.random() * 900);
   }
-  function start() {
-    stop();
+  room.addEventListener('room:enter', () => {
+    clearTimeout(timer);
     if (reduce) { box.innerHTML = C.map(html).join(''); cnt.textContent = C.length; return; }
     box.innerHTML = ''; i = 0; cnt.textContent = 0; timer = setTimeout(step, 900);
-  }
-  function stop() { clearTimeout(timer); timer = null; }
-  slide.addEventListener('slide:enter', start);
-  slide.addEventListener('slide:leave', stop);
-})();
-
-// ===== 공통 이동: 가로 = 슬라이드, 세로 = 프로젝트 =====
-(() => {
-  const stage = document.getElementById('stage');
-  const tracks = [...stage.querySelectorAll(':scope > .track')];
-  const decks = tracks.map((t) => t.querySelector('.deck'));
-  const slides = decks.map((d) => [...d.children]);
-  const pos = tracks.map(() => 0);           // 프로젝트마다 마지막으로 본 슬라이드
-  const dots = document.getElementById('dots'), projects = document.getElementById('projects');
-  const prev = document.getElementById('prev'), next = document.getElementById('next'), count = document.getElementById('count');
-  let t = 0, activeEl = null;
-
-  if (tracks.length > 1) {
-    document.body.classList.add('multi');
-    projects.hidden = false;
-    tracks.forEach((tr, k) => {
-      const b = document.createElement('button');
-      b.textContent = tr.dataset.name || tr.dataset.id;
-      b.onclick = () => go(k, pos[k]);
-      projects.appendChild(b);
-    });
-  }
-
-  function applyTheme(tr) {
-    for (const k of ['bg', 'ink', 'shadow', 'on', 'dot']) {
-      const v = tr.dataset['nav' + k[0].toUpperCase() + k.slice(1)];
-      if (v) document.body.style.setProperty('--nav-' + k, v);
-    }
-  }
-
-  function go(ti, si) {
-    ti = Math.max(0, Math.min(tracks.length - 1, ti));
-    si = Math.max(0, Math.min(slides[ti].length - 1, si));
-    const trackChanged = ti !== t || !dots.children.length;
-    t = ti; pos[t] = si;
-    stage.style.transform = 'translateY(' + (-100 * t) + '%)';
-    decks[t].style.transform = 'translateX(' + (-100 * si) + '%)';
-    const el = slides[t][si];
-    slides.flat().forEach((s) => s.classList.toggle('active', s === el));
-    if (activeEl !== el) {
-      if (activeEl) activeEl.dispatchEvent(new CustomEvent('slide:leave'));
-      el.dispatchEvent(new CustomEvent('slide:enter'));
-      activeEl = el;
-    }
-    if (trackChanged) {
-      applyTheme(tracks[t]);
-      dots.innerHTML = '';
-      slides[t].forEach((_, k) => {
-        const b = document.createElement('button');
-        b.setAttribute('aria-label', (k + 1) + '번 슬라이드');
-        b.onclick = () => go(t, k);
-        dots.appendChild(b);
-      });
-    }
-    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === si));
-    [...projects.children].forEach((b, k) => b.classList.toggle('on', k === t));
-    prev.disabled = si === 0;
-    next.disabled = si === slides[t].length - 1;
-    count.textContent = (si + 1) + ' / ' + slides[t].length;
-    history.replaceState(null, '', '#' + tracks[t].dataset.id + '/' + (si + 1));
-  }
-  const slideBy = (d) => go(t, pos[t] + d);
-  const trackBy = (d) => { if (tracks.length > 1) go(t + d, pos[t + d] ?? 0); };
-
-  prev.onclick = () => slideBy(-1);
-  next.onclick = () => slideBy(1);
-  addEventListener('keydown', (e) => {
-    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); slideBy(1); }
-    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); slideBy(-1); }
-    if (e.key === 'ArrowDown' && tracks.length > 1) { e.preventDefault(); trackBy(1); }
-    if (e.key === 'ArrowUp' && tracks.length > 1) { e.preventDefault(); trackBy(-1); }
-    if (e.key === 'Home') go(t, 0);
-    if (e.key === 'End') go(t, slides[t].length - 1);
   });
-
-  // 카드 안을 스크롤할 수 있으면 그쪽을 먼저 스크롤한다
-  function canScroll(target, dy) {
-    const card = target.closest && target.closest('.card');
-    if (!card || card.scrollHeight <= card.clientHeight + 2) return false;
-    return dy > 0 ? card.scrollTop + card.clientHeight < card.scrollHeight - 2 : card.scrollTop > 2;
-  }
-  // 휠: 세로는 프로젝트 이동(프로젝트가 2개 이상일 때), 가로(트랙패드)는 슬라이드 이동
-  let wheelLock = 0;
-  addEventListener('wheel', (e) => {
-    const now = Date.now();
-    if (now < wheelLock) return;
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 30) { slideBy(e.deltaX > 0 ? 1 : -1); wheelLock = now + 700; return; }
-    if (tracks.length > 1 && Math.abs(e.deltaY) > 30 && !canScroll(e.target, e.deltaY)) { trackBy(e.deltaY > 0 ? 1 : -1); wheelLock = now + 900; }
-  }, {passive: true});
-  // 터치: 좌우 스와이프 = 슬라이드, 위아래 스와이프 = 프로젝트
-  let sx = null, sy = 0, st = null;
-  addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = e.target; }, {passive: true});
-  addEventListener('touchend', (e) => {
-    if (sx === null) return;
-    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) slideBy(dx < 0 ? 1 : -1);
-    else if (tracks.length > 1 && Math.abs(dy) > 70 && !canScroll(st, -dy)) trackBy(dy < 0 ? 1 : -1);
-    sx = null;
-  });
-
-  // 주소로 바로 열기: #kibae/3 (예전 형식 #3 도 현재 프로젝트 기준으로 처리)
-  const m = location.hash.match(/^#([\w-]+)\/(\d+)$/), n = location.hash.match(/^#(\d+)$/);
-  let ti = 0, si = 0;
-  if (m) { ti = Math.max(0, tracks.findIndex((tr) => tr.dataset.id === m[1])); si = +m[2] - 1; }
-  else if (n) si = +n[1] - 1;
-  go(ti, si);
+  room.addEventListener('room:leave', () => { clearTimeout(timer); timer = null; });
 })();
+// @@KIBAE-JS-END
+
+// ===== 지도 이동: 방향키, 표지판, 미니맵, 밀어서 넘기기, H 키로 처음으로 =====
+const world = document.getElementById('world');
+const rooms = [...document.querySelectorAll('.room')].map((el) => ({
+  el, id: el.dataset.id, c: +el.dataset.c, r: +el.dataset.r, name: el.dataset.name, icon: el.dataset.icon,
+}));
+const at = (c, r) => rooms.find((m) => m.c === c && m.r === r);
+const DIRS = { right: [1, 0, '▶'], left: [-1, 0, '◀'], down: [0, 1, '▼'], up: [0, -1, '▲'] };
+const visited = new Set();
+const HOME = rooms[0];
+let cur = null;
+
+rooms.forEach((m) => {
+  m.el.style.setProperty('--c', m.c); m.el.style.setProperty('--r', m.r);
+  m.exits = {};
+  for (const [dir, [dc, dr, arrow]] of Object.entries(DIRS)) {
+    const next = at(m.c + dc, m.r + dr);
+    if (!next) continue;
+    m.exits[dir] = next;
+    const path = document.createElement('div'); path.className = 'path ' + dir; m.el.prepend(path);
+    const b = document.createElement('button');
+    b.className = 'exit ' + dir;
+    b.textContent = dir === 'left' || dir === 'up' ? `${arrow} ${next.name}` : `${next.name} ${arrow}`;
+    b.setAttribute('aria-label', next.name + '(으)로 이동');
+    b.onclick = () => go(next);
+    m.el.appendChild(b);
+  }
+});
+
+const minC = Math.min(...rooms.map((m) => m.c)), maxC = Math.max(...rooms.map((m) => m.c)), maxR = Math.max(...rooms.map((m) => m.r));
+const grid = document.querySelector('#minimap .grid');
+grid.style.gridTemplateColumns = `repeat(${maxC - minC + 1}, auto)`;
+const tiles = new Map();
+for (let r = 0; r <= maxR; r++) for (let c = minC; c <= maxC; c++) {
+  const m = at(c, r);
+  if (!m) { const e = document.createElement('div'); e.className = 'empty'; grid.appendChild(e); continue; }
+  const b = document.createElement('button');
+  b.title = m.name; b.setAttribute('aria-label', m.name);
+  b.onclick = () => go(m);
+  grid.appendChild(b); tiles.set(m, b);
+}
+function drawMap() {
+  for (const [m, b] of tiles) {
+    const seen = visited.has(m);
+    b.className = (m === cur ? 'here' : '') + (seen ? '' : ' fog');
+    b.textContent = seen ? m.icon : '?';
+  }
+}
+
+const areaTitle = document.getElementById('areaTitle');
+let titleTimer = 0;
+function go(m, instant) {
+  if (!m || m === cur) return;
+  const prev = cur;
+  cur = m; visited.add(m);
+  if (instant) world.style.transition = 'none';
+  world.style.transform = `translate(${-m.c * 100}%, ${-m.r * 100}%)`;
+  if (instant) { void world.offsetWidth; world.style.transition = ''; }
+  rooms.forEach((x) => x.el.classList.toggle('active', x === m));
+  if (prev) prev.el.dispatchEvent(new CustomEvent('room:leave'));
+  m.el.dispatchEvent(new CustomEvent('room:enter'));
+  drawMap();
+  history.replaceState(null, '', '#' + m.id);
+  clearTimeout(titleTimer);
+  areaTitle.classList.remove('show');
+  if (m !== HOME) {
+    areaTitle.textContent = `${m.icon} ${m.name}`;
+    titleTimer = setTimeout(() => { areaTitle.classList.add('show'); titleTimer = setTimeout(() => areaTitle.classList.remove('show'), 1800); }, 450);
+  }
+}
+const order = rooms;   // 스페이스바로 이야기 순서대로 이동
+addEventListener('keydown', (e) => {
+  const map = { ArrowRight: 'right', ArrowLeft: 'left', ArrowDown: 'down', ArrowUp: 'up' };
+  if (map[e.key]) { e.preventDefault(); go(cur.exits[map[e.key]]); return; }
+  if (e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(order[order.indexOf(cur) + 1]); }
+  if (e.key === 'PageUp') { e.preventDefault(); go(order[order.indexOf(cur) - 1]); }
+  if (e.key === 'Home' || e.key === 'h' || e.key === 'H' || e.key === 'ㅗ') go(HOME);
+});
+let sx = null, sy = 0;
+addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchend', (e) => {
+  if (sx === null) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  sx = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 60) return;
+  if (Math.abs(dx) > Math.abs(dy)) go(cur.exits[dx < 0 ? 'right' : 'left']);
+  else go(cur.exits[dy < 0 ? 'down' : 'up']);
+});
+// 주소 끝의 #방이름으로 바로 열기 (예: index.html#k-acp)
+go(rooms.find((m) => '#' + m.id === location.hash) || HOME, true);
 </script>
 </body>
 </html>
