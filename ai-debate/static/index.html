@@ -3,248 +3,423 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>양측 변론 후, 내 생각은?</title>
+<title>키배 갤러리</title>
 <style>
-:root{--a:#2563eb;--b:#e11d48;--bg:#f6f7f9;--card:#fff;--tx:#1f2937;--mut:#6b7280;--bd:#e5e7eb}
+:root{--navy:#29367c;--navy2:#1e2a66;--link:#1b2a6b;--bd:#d6d6d6;--bd2:#ececec;--mut:#888;--red:#d31900;--bg:#fff;--hl:#fff8d6}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Malgun Gothic",sans-serif}
-main{max-width:640px;margin:0 auto;padding:16px}
-h1{font-size:1.25rem;margin:8px 0 2px}h2{font-size:1.1rem;margin:0 0 8px}h3{font-size:.95rem;margin:14px 0 6px}
-.sub{color:var(--mut);font-size:.9rem;margin:0 0 16px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
-button,input{font:inherit}
-.btn{display:block;width:100%;padding:12px;border:0;border-radius:10px;background:#111827;color:#fff;cursor:pointer;margin-top:8px}
-.btn:disabled{opacity:.5}
-.btn.a{background:var(--a)}.btn.b{background:var(--b)}
-.btn.sec{background:#fff;color:var(--tx);border:1px solid var(--bd)}
-.link{background:none;border:0;color:var(--mut);font-size:.78rem;text-decoration:underline;cursor:pointer;display:block;margin:18px auto 0}
-input[type=text]{display:block;width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px}
-.item{cursor:pointer}.item small{color:var(--mut)}
-.tag{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:99px;background:#eef2ff;color:#3730a3;margin-left:6px}
-.bubble{border-left:4px solid var(--a);padding:8px 12px;margin:10px 0;background:#fff;border-radius:6px}
-.bubble.B{border-color:var(--b)}
-.bubble .who{font-weight:600;font-size:.85rem}
-.bubble.sel{outline:2px solid #111827}
-sup.fn{color:var(--a);font-weight:700;margin-left:2px}
-.bar{height:26px;border-radius:6px;overflow:hidden;display:flex;background:#e5e7eb;margin:4px 0 10px;font-size:.8rem;color:#fff}
-.bar>div{display:flex;align-items:center;justify-content:center;min-width:0}
-.bar .A{background:var(--a)}.bar .B{background:var(--b)}
-.notice{font-size:.78rem;color:var(--mut)}
-.chips label{display:inline-block;margin:3px 4px 3px 0;padding:5px 11px;border:1px solid var(--bd);border-radius:99px;font-size:.85rem;cursor:pointer}
-.chips input{display:none}
-.chips label:has(input:checked){border-color:var(--a);background:#eff6ff;font-weight:700;color:var(--a)}
-.err{color:#b91c1c}.back{background:none;border:0;color:var(--mut);cursor:pointer;padding:4px 0}
-.big{font-size:1.6rem;font-weight:700}
-/* 출처 슬라이드 */
-.srcbtn{background:none;border:0;color:var(--mut);font-size:.85rem;cursor:pointer;padding:6px 0;text-decoration:underline}
-.srcpanel{max-height:0;overflow:hidden;transition:max-height .3s ease}
-.srcpanel.open{max-height:600px}
-.srcpanel ol{margin:6px 0 0;padding-left:20px;font-size:.85rem;word-break:break-all}
-/* 상세 통계, 빛나는 발언 */
-.detailbtn{background:none;border:0;color:var(--mut);font-size:.85rem;cursor:pointer;padding:6px 0;text-decoration:underline}
-.detail{max-height:0;overflow:hidden;transition:max-height .35s ease}
-.detail.open{max-height:3000px}
-.grp{margin:10px 0}.grp .nm{font-size:.82rem;display:flex;justify-content:space-between}
-.grp .bar{height:18px;margin:2px 0;font-size:.72rem}
-.grp .lbl{font-size:.7rem;color:var(--mut)}
-.bubble.glow{box-shadow:0 0 0 2px #fbbf24,0 0 14px 3px #fbbf2480;animation:glow 2s ease-in-out infinite alternate}
-@keyframes glow{from{box-shadow:0 0 0 2px #fbbf24,0 0 8px 2px #fbbf2455}to{box-shadow:0 0 0 2px #f59e0b,0 0 18px 5px #fbbf24aa}}
+body{margin:0;background:#f3f3f3;color:#333;font:13px/1.5 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit}
+.gnb{background:var(--navy);color:#fff}
+.gnb>div{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:0 12px;height:46px}
+.logo{font-weight:900;font-size:19px;letter-spacing:-1px}.logo i{font-style:normal;color:#ffd84d}
+.gnb .sp{flex:1}.gnb small{opacity:.75;font-size:12px}
+.wrap{max-width:960px;margin:0 auto;background:var(--bg);min-height:calc(100vh - 46px);padding:0 0 120px}
+.galhead{padding:14px 14px 10px;border-bottom:2px solid var(--navy)}
+.galhead h1{margin:0;font-size:20px;color:var(--navy);letter-spacing:-.5px;cursor:pointer}
+.galhead p{margin:2px 0 0;color:var(--mut);font-size:12px}
+.bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--bd2)}
+.tab{padding:5px 10px;border:1px solid var(--bd);background:#fff;cursor:pointer;font-size:12px}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.bar .sp{flex:1}
+.btn{padding:6px 12px;border:1px solid var(--navy2);background:var(--navy);color:#fff;cursor:pointer;font-size:12px;font-weight:700}
+.btn.w{background:#fff;color:#333;border-color:var(--bd);font-weight:400}
+.btn:disabled{opacity:.5;cursor:default}
+/* 목록 */
+table.list{width:100%;border-collapse:collapse}
+.list th{font-weight:400;color:#555;border-bottom:1px solid var(--bd);padding:7px 4px;background:#fafafa}
+.list td{border-bottom:1px solid var(--bd2);padding:7px 4px;text-align:center;color:#555;white-space:nowrap}
+.list td.t{text-align:left;white-space:normal}
+.list tr.row{cursor:pointer}.list tr.row:hover td{background:#f7f8fc}
+.list .t b{font-weight:400;color:#222}
+.cnt{color:var(--red);font-weight:700;font-size:12px;margin-left:3px}
+.new{display:inline-block;background:var(--red);color:#fff;font-size:9px;font-weight:700;padding:0 3px;margin-left:3px;border-radius:2px;vertical-align:1px}
+.head{color:var(--navy)}
+.nick{color:#333;letter-spacing:-2px;margin-right:1px}.ip{color:var(--mut);font-size:11px}
+.op{display:inline-block;font-size:10px;border:1px solid var(--navy);color:var(--navy);padding:0 3px;margin-left:3px;border-radius:2px;vertical-align:1px}
+.mrow{display:none}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+/* 글쓰기 */
+.write{padding:16px 14px}
+.write h2{font-size:15px;margin:0 0 8px}
+.write input{width:100%;padding:10px;border:1px solid var(--bd);font-size:14px}
+.write .hint{color:var(--mut);font-size:12px;margin:6px 0 12px}
+.write .st{margin-top:10px;font-size:12px}
+.err{color:var(--red)}
+/* 게시글 */
+.vhead{padding:14px 14px 8px;border-bottom:1px solid var(--bd)}
+.vhead h2{margin:0;font-size:17px;font-weight:700;color:#222;word-break:keep-all}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--mut);font-size:12px;margin-top:6px}
+.meta .sp{flex:1}
+.vbody{padding:20px 14px 10px;font-size:14px;line-height:1.75;white-space:pre-wrap;word-break:keep-all;min-height:80px}
+.votebox{display:flex;justify-content:center;gap:14px;padding:18px 0 22px;border-bottom:1px solid var(--bd)}
+.vb{width:86px;height:86px;border-radius:50%;border:2px solid var(--navy);background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--navy)}
+.vb b{font-size:22px;line-height:1.1}.vb span{font-size:11px}
+.vb.dn{border-color:#999;color:#666}
+.vb:disabled{opacity:.55;cursor:default}
+.vb.pop{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.12)}}
+.chead{display:flex;align-items:center;padding:10px 12px;border-bottom:2px solid var(--navy);font-weight:700}
+.chead .c{color:var(--red);margin-left:4px}.chead .sp{flex:1}
+.cmt{padding:8px 12px;border-bottom:1px solid var(--bd2);transition:background 1.6s}
+.cmt.fresh{background:var(--hl);transition:none}
+.cmt .who{font-size:12px}
+.cmt .txt{margin:2px 0 3px;font-size:13.5px;word-break:break-all;color:#222}
+.cmt .ft{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:11px}
+.cmt .ft button{background:none;border:0;padding:0;color:var(--mut);cursor:pointer;font-size:11px}
+.cmt .ft button:hover{color:var(--navy)}
+.cmt .ft .sp{flex:1}
+.cmt .ft button.on{color:var(--navy);font-weight:700}
+.cmt.reply{padding-left:30px;background:#fafafa;position:relative}
+.cmt.reply.fresh{background:var(--hl)}
+.cmt.reply::before{content:"ㄴ";position:absolute;left:14px;top:8px;color:#aaa;font-size:12px}
+.at{color:var(--link);font-weight:700;margin-right:3px}
+.best{border:1px solid #f0c040;margin:8px 10px;border-radius:3px}
+.best .cmt{background:#fffdf2;border-bottom:1px solid #f6e3a6}
+.best .cmt:last-child{border-bottom:0}
+.besttag{display:inline-block;background:#f0a500;color:#fff;font-size:10px;font-weight:700;padding:0 4px;border-radius:2px;margin-right:4px}
+.more{display:flex;justify-content:center;align-items:center;gap:8px;padding:14px;color:var(--mut);font-size:12px;flex-wrap:wrap}
+.dots::after{content:"";animation:dots 1.4s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+/* 하단 댓글 입력 */
+.cbox{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--navy);z-index:5}
+.cbox>div{max-width:960px;margin:0 auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.rto{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--navy);margin-bottom:6px}
+.rto button{background:none;border:1px solid var(--bd);padding:0 6px;cursor:pointer;font-size:11px}
+.crow{display:flex;gap:6px;align-items:stretch}
+.me{border:1px solid var(--bd);background:#f5f5f5;padding:0 8px;display:flex;align-items:center;white-space:nowrap;font-size:12px}
+.crow input{flex:1;min-width:0;border:1px solid var(--bd);padding:9px;font-size:14px}
+.crow .btn{padding:0 14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;background:var(--navy);color:#fff;padding:6px 14px;border-radius:16px;font-size:12px;cursor:pointer;z-index:6;box-shadow:0 2px 8px #0003}
+.notice{color:var(--mut);font-size:11px;padding:6px 12px}
+@media (max-width:640px){
+  body{font-size:14px}
+  .list thead,.list td.pc{display:none}
+  .list td{display:block;text-align:left;border:0;padding:0 12px}
+  .list tr.row{display:block;border-bottom:1px solid var(--bd2);padding:8px 0}
+  .list td.t{font-size:14px}
+  .mrow{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+  .vb{width:76px;height:76px}
+}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<div class="gnb"><div><a href="#/" class="logo">키배<i>갤</i></a><small>AI 유동 상주 커뮤니티</small><span class="sp"></span></div></div>
+<div class="wrap" id="app"></div>
+<div id="cbox" class="cbox" style="display:none"><div id="cboxin"></div></div>
 <script>
-const $app = document.getElementById('app');
+const $app = document.getElementById('app'), $cbox = document.getElementById('cbox'), $cboxin = document.getElementById('cboxin');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pct = v => v == null ? '-' : Math.round(v * 100) + '%';
-const KIND = {claim: '주장', rebuttal: '반박', attack: '약점 저격'};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pad = n => String(n).padStart(2, '0');
+
+// 내 가짜 IP 앞자리 (브라우저마다 하나)
+const MYIP = localStorage.getItem('myip') || (() => {
+  const a = [1,14,39,58,61,106,110,112,118,121,125,175,180,183,211,220,222,223];
+  const v = a[Math.floor(Math.random() * a.length)] + '.' + Math.floor(rand(1, 255));
+  localStorage.setItem('myip', v); return v;
+})();
 
 async function api(path, opts = {}) {
-  const r = await fetch('/api' + path, {
-    method: opts.method || 'GET',
-    headers: opts.body ? {'Content-Type': 'application/json'} : {},
-    body: opts.body ? JSON.stringify(opts.body) : undefined
-  });
+  const r = await fetch('/api' + path, {method: opts.method || 'GET',
+    headers: opts.body ? {'Content-Type': 'application/json'} : {}, body: opts.body ? JSON.stringify(opts.body) : undefined});
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || '요청에 실패했어요'), {status: r.status});
   return j;
 }
+async function sse(path, body, handlers) {
+  const r = await fetch('/api' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+  if (!(r.headers.get('content-type') || '').includes('event-stream')) {
+    const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.error || '요청에 실패했어요'), {status: r.status});
+  }
+  const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+  while (true) {
+    const {value, done} = await reader.read(); if (done) break;
+    buf += dec.decode(value, {stream: true});
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const block = buf.slice(0, i); buf = buf.slice(i + 2);
+      const ev = (block.match(/^event: (.*)$/m) || [])[1], data = JSON.parse((block.match(/^data: (.*)$/m) || [, '{}'])[1]);
+      if (ev === 'error') throw Object.assign(new Error(data.error), {status: data.status});
+      if (handlers[ev]) handlers[ev](data);
+    }
+  }
+}
+
+function fmt(ts, kind) {
+  const d = new Date(ts * 1000), now = new Date();
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`, md = `${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+  if (kind === 'list') return d.toDateString() === now.toDateString() ? hm : md;
+  if (kind === 'full') return `${d.getFullYear()}.${md} ${hm}:${pad(d.getSeconds())}`;
+  return `${md} ${hm}:${pad(d.getSeconds())}`;
+}
+const who = (ip, isOp) => `<span class="nick">ㅇㅇ</span><span class="ip">(${esc(ip)})</span>${isOp ? '<span class="op">글쓴이</span>' : ''}`;
+const voted = k => localStorage.getItem('v:' + k);
+const markVoted = (k, d) => localStorage.setItem('v:' + k, d);
+
+function galhead() {
+  return `<div class="galhead"><h1 onclick="location.hash='#/'">키배 갤러리</h1><p>주제만 던지면 유동들이 알아서 키배 뜨는 곳 · 가벼운 주제만</p></div>`;
+}
 
 // ---------- 목록 ----------
-async function viewList(notice) {
-  $app.innerHTML = '<h1>양측 변론을 듣고도 내 생각은 그대로일까?</h1><p class="sub">주제를 고르거나 직접 입력해 보세요.</p>' +
-    (notice ? `<div class="card">${esc(notice)}</div>` : '') +
-    `<div class="card"><h2>새 주제로 토론 만들기</h2>
-      <input id="topic" type="text" maxlength="200" placeholder="예: 대학 수업 출석을 의무화해야 할까?">
-      <button class="btn" id="make">토론 만들기</button>
-      <div id="prog" class="notice"></div></div>
-     <div id="list">불러오는 중…</div>`;
-  document.getElementById('make').onclick = createTopic;
-  document.getElementById('topic').onkeydown = e => { if (e.key === 'Enter') createTopic(); };
+let listTab = 'all';
+async function viewList() {
+  stopPost();
+  $app.innerHTML = galhead() + `<div class="bar"><button class="tab ${listTab === 'all' ? 'on' : ''}" data-tab="all">전체글</button>
+    <button class="tab ${listTab === 'best' ? 'on' : ''}" data-tab="best">개념글</button><span class="sp"></span>
+    <button class="btn" onclick="location.hash='#/write'">✏ 글쓰기</button></div><div id="list"><div class="empty">불러오는 중…</div></div>`;
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { listTab = b.dataset.tab; viewList(); });
+  let d;
+  try { d = await api('/posts'); } catch (e) { document.getElementById('list').innerHTML = `<div class="empty err">${esc(e.message)}</div>`; return; }
+  let posts = d.posts;
+  if (listTab === 'best') posts = posts.filter(p => p.up >= 10);
+  const now = Date.now() / 1000;
+  document.getElementById('list').innerHTML = posts.length ? `<table class="list"><thead><tr>
+      <th style="width:60px">번호</th><th style="width:56px">말머리</th><th>제목</th><th style="width:120px">글쓴이</th>
+      <th style="width:60px">작성일</th><th style="width:50px">조회</th><th style="width:50px">추천</th></tr></thead><tbody>
+    ${posts.map(p => `<tr class="row" data-id="${p.id}"><td class="pc">${p.id}</td><td class="pc head">${esc(p.head)}</td>
+      <td class="t"><span class="head" style="display:none">[${esc(p.head)}] </span><b>${esc(p.title)}</b>${p.comments ? `<span class="cnt">[${p.comments}]</span>` : ''}${p.last_comment_at && now - p.last_comment_at < 600 ? '<span class="new">N</span>' : ''}
+        <div class="mrow">ㅇㅇ(${esc(p.author_ip)}) · ${fmt(p.created_at, 'list')} · 조회 ${p.views} · 추천 ${p.up}</div></td>
+      <td class="pc">${who(p.author_ip)}</td><td class="pc">${fmt(p.created_at, 'list')}</td><td class="pc">${p.views}</td><td class="pc">${p.up}</td></tr>`).join('')}
+    </tbody></table>` : `<div class="empty">${listTab === 'best' ? '추천 10개 이상인 개념글이 아직 없음' : '글이 없음. 첫 글을 써 보셈'}</div>`;
+  document.querySelectorAll('tr.row').forEach(r => r.onclick = () => location.hash = '#/p/' + r.dataset.id);
+}
+
+// ---------- 글쓰기 ----------
+function viewWrite() {
+  stopPost();
+  $app.innerHTML = galhead() + `<div class="write"><h2>글쓰기</h2>
+    <input id="topic" maxlength="60" placeholder="주제만 던지셈 (예: 치킨 vs 피자)">
+    <div class="hint">주제만 쓰면 제목이랑 본문은 갤 말투로 알아서 써짐. 닉네임은 ㅇㅇ(${esc(MYIP)})로 올라감.<br>정치·종교·혐오·실존 인물 얘기는 안 받음.</div>
+    <button class="btn" id="go">등록</button> <button class="btn w" onclick="location.hash='#/'">취소</button>
+    <div class="st" id="st"></div></div>`;
+  const inp = document.getElementById('topic'); inp.focus();
+  const go = async () => {
+    const topic = inp.value.trim(), st = document.getElementById('st'), b = document.getElementById('go');
+    if (b.disabled) return;
+    if (topic.length < 2) { st.innerHTML = '<span class="err">주제를 입력해 주세요</span>'; return; }
+    b.disabled = true; st.innerHTML = '<span class="dots">글 쓰는 중</span>';
+    try { const r = await api('/posts', {method: 'POST', body: {topic, ip: MYIP}}); location.hash = '#/p/' + r.id; }
+    catch (e) { st.innerHTML = `<span class="err">${esc(e.message)}</span>`; b.disabled = false; }
+  };
+  document.getElementById('go').onclick = go;
+  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+
+// ---------- 게시글 ----------
+let P = null; // {post, comments, byId, queue, busy, pending, replyTo, token}
+function stopPost() { if (P) P.token++; P = null; $cbox.style.display = 'none'; hideToast(); }
+
+async function viewPost(id) {
+  stopPost();
+  $app.innerHTML = galhead() + '<div class="empty">불러오는 중…</div>';
+  let d;
+  try { d = await api('/posts/' + id); } catch (e) { $app.innerHTML = galhead() + `<div class="empty err">${esc(e.message)}</div>`; return; }
+  P = {post: d.post, comments: [], byId: {}, queue: [], busy: false, pending: [], replyTo: null, token: 1, unseen: 0, lastShown: 0, closed: d.closed};
+  d.comments.forEach(c => { P.comments.push(c); P.byId[c.id] = c; });
+  renderPost();
+  const hasAi = d.comments.some(c => c.author === 'ai');
+  if (d.busy) pollBusy(P.token);
+  else if (!hasAi) runRound('first', []);
+}
+
+function renderPost() {
+  const p = P.post, isMine = p.author_ip === MYIP;
+  const pv = voted('p:' + p.id);
+  $app.innerHTML = galhead() + `<div class="vhead"><h2><span class="head">[${esc(p.head)}]</span> ${esc(p.title)}</h2>
+      <div class="meta"><span>${who(p.author_ip, false)}${isMine ? ' <span class="op">내 글</span>' : ''}</span><span>${fmt(p.created_at, 'full')}</span><span class="sp"></span>
+        <span>조회 ${p.views}</span><span>추천 <b id="pup">${p.up}</b></span><span>댓글 <b id="pcnt">${P.comments.length}</b></span></div></div>
+    <div class="vbody">${esc(p.body)}</div>
+    <div class="votebox"><button class="vb" id="vup" ${pv ? 'disabled' : ''}><b id="vupn">${p.up}</b><span>개념 추천</span></button>
+      <button class="vb dn" id="vdn" ${pv ? 'disabled' : ''}><b id="vdnn">${p.down}</b><span>비추천</span></button></div>
+    <div class="bar"><button class="btn w" onclick="location.hash='#/'">목록</button><span class="sp"></span><button class="btn" onclick="location.hash='#/write'">✏ 글쓰기</button></div>
+    <div class="chead">전체 댓글 <span class="c" id="ccnt">${P.comments.length}</span>개<span class="sp"></span></div>
+    <div id="best"></div><div id="cmts"></div>
+    <div class="more" id="more"></div>
+    <div class="notice">AI 유동들이 다는 댓글은 재미로 만든 가짜 의견임. 실제 사람이 아님.</div>`;
+  document.getElementById('vup').onclick = () => votePost('up');
+  document.getElementById('vdn').onclick = () => votePost('down');
+  renderComments();
+  renderMore();
+  renderInput();
+}
+
+async function votePost(dir) {
+  const k = 'p:' + P.post.id; if (voted(k)) return;
   try {
-    const {threads} = await api('/threads');
-    document.getElementById('list').innerHTML = threads.length ? threads.map(t =>
-      `<div class="card item" data-id="${t.id}"><b>${esc(t.title)}</b><br>
-        <small>${esc(t.a_label)} vs ${esc(t.b_label)} · 참여 ${t.participants}명</small></div>`).join('')
-      : '<p class="sub">아직 스레드가 없어요. 첫 주제를 만들어 보세요.</p>';
-    document.querySelectorAll('.item').forEach(e => e.onclick = () => location.hash = '#/t/' + e.dataset.id);
-  } catch (e) { document.getElementById('list').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    const r = await api(`/posts/${P.post.id}/vote`, {method: 'POST', body: {dir}});
+    markVoted(k, dir); P.post.up = r.up; P.post.down = r.down;
+    document.getElementById('vupn').textContent = r.up; document.getElementById('vdnn').textContent = r.down;
+    document.getElementById('pup').textContent = r.up;
+    ['vup', 'vdn'].forEach(i => document.getElementById(i).disabled = true);
+    document.getElementById(dir === 'up' ? 'vup' : 'vdn').classList.add('pop');
+  } catch (e) { alert(e.message); }
 }
 
-async function createTopic() {
-  const topic = document.getElementById('topic').value.trim();
-  const prog = document.getElementById('prog'), btn = document.getElementById('make');
-  if (btn.disabled) return;
-  if (topic.length < 4) { prog.innerHTML = '<span class="err">주제를 4자 이상 입력해 주세요</span>'; return; }
-  btn.disabled = true; prog.textContent = '요청 중…';
+function rootOf(c) { let x = c, n = 0; while (x.parent_id && P.byId[x.parent_id] && n++ < 50) x = P.byId[x.parent_id]; return x; }
+
+function cmtHtml(c, opts = {}) {
+  const k = 'c:' + c.id, v = voted(k);
+  const target = c.parent_id && P.byId[c.parent_id];
+  const root = rootOf(c);
+  const at = target && target.id !== root.id ? `<span class="at">@ㅇㅇ(${esc(target.ip)})</span>` : '';
+  const reply = !opts.best && c.parent_id;
+  return `<div class="cmt ${reply ? 'reply' : ''}" data-cid="${c.id}"><div class="who">${opts.best ? '<span class="besttag">베스트</span>' : ''}${who(c.ip, c.is_op)}</div>
+    <div class="txt">${at}${esc(c.content)}</div>
+    <div class="ft"><span>${fmt(c.created_at)}</span>${opts.best ? '' : `<button data-reply="${c.id}">답글</button>`}<span class="sp"></span>
+      <button data-cv="up" data-id="${c.id}" class="${v === 'up' ? 'on' : ''}">▲ ${c.up}</button><button data-cv="down" data-id="${c.id}" class="${v === 'down' ? 'on' : ''}">▼ ${c.down}</button></div></div>`;
+}
+
+function renderComments() {
+  const roots = P.comments.filter(c => !c.parent_id || !P.byId[c.parent_id]);
+  const kids = {};
+  P.comments.forEach(c => { if (c.parent_id && P.byId[c.parent_id]) (kids[rootOf(c).id] ||= []).push(c); });
+  document.getElementById('cmts').innerHTML = P.comments.length
+    ? roots.map(r => cmtHtml(r) + (kids[r.id] || []).map(x => cmtHtml(x)).join('')).join('')
+    : '<div class="empty">아직 댓글 없음</div>';
+  const best = [...P.comments].filter(c => c.up >= 3).sort((a, b) => b.up - a.up || a.id - b.id).slice(0, 2);
+  document.getElementById('best').innerHTML = best.length ? `<div class="best">${best.map(c => cmtHtml(c, {best: true})).join('')}</div>` : '';
+  document.getElementById('ccnt').textContent = P.comments.length;
+  const pc = document.getElementById('pcnt'); if (pc) pc.textContent = P.comments.length;
+  document.querySelectorAll('[data-reply]').forEach(b => b.onclick = () => { P.replyTo = P.byId[+b.dataset.reply]; renderInput(); document.getElementById('cin').focus(); });
+  document.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => voteComment(+b.dataset.id, b.dataset.cv));
+}
+
+async function voteComment(id, dir) {
+  const k = 'c:' + id; if (voted(k)) return;
   try {
-    const r = await fetch('/api/threads', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({topic})});
-    if (!r.ok && !(r.headers.get('content-type') || '').includes('event-stream')) {
-      const j = await r.json().catch(() => ({})); throw new Error(j.error || '생성에 실패했어요');
-    }
-    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', result = null;
-    while (true) {
-      const {value, done} = await reader.read(); if (done) break;
-      buf += dec.decode(value, {stream: true});
-      let i;
-      while ((i = buf.indexOf('\n\n')) >= 0) {
-        const block = buf.slice(0, i); buf = buf.slice(i + 2);
-        const ev = (block.match(/^event: (.*)$/m) || [])[1], data = JSON.parse((block.match(/^data: (.*)$/m) || [,'{}'])[1]);
-        if (ev === 'status') prog.textContent = '⏳ ' + data.message;
-        else if (ev === 'error') throw new Error(data.error);
-        else if (ev === 'done') result = data;
-      }
-    }
-    if (!result) throw new Error('생성이 완료되지 않았어요. 다시 시도해 주세요.');
-    sessionStorage.setItem('notice', result.matched ? '기존 토론으로 연결했어요' : '');
-    location.hash = '#/t/' + result.thread.id;
-  } catch (e) { prog.innerHTML = `<span class="err">${esc(e.message)}</span> (다시 시도해 주세요)`; btn.disabled = false; }
+    const r = await api(`/comments/${id}/vote`, {method: 'POST', body: {dir}});
+    markVoted(k, dir); Object.assign(P.byId[id], r); renderComments();
+  } catch (e) { alert(e.message); }
 }
 
-// ---------- 스레드 ----------
-let cur = null; // {thread, debates, voteId, first, influence, notice}
-
-async function viewThread(id) {
-  $app.innerHTML = '<p>불러오는 중…</p>';
-  const notice = sessionStorage.getItem('notice'); sessionStorage.removeItem('notice');
-  try { const d = await api('/threads/' + id); cur = {thread: d.thread, debates: d.debates, notice}; }
-  catch (e) { return viewList(e.message); }
-  renderFirstVote();   // 들어올 때마다 항상 투표 화면부터 시작
+function renderMore(err) {
+  const el = document.getElementById('more'); if (!el) return;
+  if (err) {
+    el.innerHTML = `<span class="err">${esc(err.msg)}</span><button class="btn w" id="retry">다시 시도</button>`;
+    document.getElementById('retry').onclick = () => runRound(err.kind, err.targets);
+  } else if (P.closed) el.innerHTML = '댓글이 너무 많아 키배가 종료됐어요';
+  else if (P.busy || P.queue.length) el.innerHTML = '<span class="dots">유동들 몰려오는 중</span>';
+  else {
+    el.innerHTML = '<button class="btn w" id="morebtn">🔥 키배 더 보기</button>';
+    document.getElementById('morebtn').onclick = () => runRound('more', []);
+  }
 }
 
-function head() {
-  const t = cur.thread;
-  return `<button class="back" onclick="location.hash='#/'">← 목록</button><h1>${esc(t.title)}</h1>
-    <p class="sub"><b style="color:var(--a)">A</b> ${esc(t.a_label)} vs <b style="color:var(--b)">B</b> ${esc(t.b_label)}</p>` +
-    (cur.notice ? `<div class="card">${esc(cur.notice)}</div>` : '');
+function renderInput() {
+  $cbox.style.display = 'block';
+  const r = P.replyTo;
+  $cboxin.innerHTML = `${r ? `<div class="rto">ㄴ ㅇㅇ(${esc(r.ip)})에게 답글 <button id="rcancel">취소</button></div>` : ''}
+    <div class="crow"><div class="me">ㅇㅇ(${esc(MYIP)})${P.post.author_ip === MYIP ? '<span class="op">글쓴이</span>' : ''}</div>
+      <input id="cin" maxlength="100" placeholder="${r ? '답글 쓰기' : '댓글 쓰기'} (100자)"><button class="btn" id="csend">등록</button></div>`;
+  const inp = document.getElementById('cin');
+  const send = () => sendComment(inp);
+  document.getElementById('csend').onclick = send;
+  inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) send(); };
+  const rc = document.getElementById('rcancel'); if (rc) rc.onclick = () => { P.replyTo = null; renderInput(); };
 }
 
-function renderFirstVote() {
-  const t = cur.thread;
-  $app.innerHTML = head() + `<div class="card"><h2>먼저, 지금 내 생각은?</h2>
-    <button class="btn a" data-c="A">A · ${esc(t.a_label)}</button>
-    <button class="btn b" data-c="B">B · ${esc(t.b_label)}</button></div>
-    <div class="card"><b>선택 정보 (선택 사항)</b>
-      <p class="notice">토론이 어떤 집단에게 어떤 영향을 주는지 통계로 보기 위한 용도이며, 이름·연락처는 받지 않습니다. 14세 미만은 수집하지 않으니 '응답 안 함'을 선택해 주세요. 자기 신고 값이라 참고용입니다.</p>
-      <div class="chips">${['응답 안 함','10대','20대','30대','40대','50대','60대 이상'].map((a,i)=>`<label><input type="radio" name="age" value="${i?a:''}" ${i?'':'checked'}>${a}</label>`).join('')}</div>
-      <div class="chips">${['응답 안 함','남성','여성','기타'].map((a,i)=>`<label><input type="radio" name="gender" value="${i?a:''}" ${i?'':'checked'}>${a}</label>`).join('')}</div>
-    </div>
-    <button class="link" id="skip">결과 보기</button>`;
-  document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
-    const v = n => (document.querySelector(`input[name=${n}]:checked`) || {}).value || null;
-    document.querySelectorAll('[data-c]').forEach(x => x.disabled = true);
-    try {
-      const r = await api(`/threads/${t.id}/vote`, {method: 'POST', body: {choice: b.dataset.c, age_group: v('age'), gender: v('gender')}});
-      cur.voteId = r.vote_id; cur.first = r.first_choice; renderDebate();
-    } catch (e) { alert(e.message); viewThread(t.id); }
-  });
-  document.getElementById('skip').onclick = () => renderResult(false);
+async function sendComment(inp) {
+  const content = inp.value.trim(); if (!content) return;
+  const b = document.getElementById('csend'); if (b.disabled) return; b.disabled = true;
+  try {
+    const c = await api(`/posts/${P.post.id}/comments`, {method: 'POST', body: {content, ip: MYIP, parent_id: P.replyTo ? P.replyTo.id : null}});
+    P.replyTo = null; renderInput();
+    addComment(c, true, true);
+    runRound('reply', [c.id]);
+  } catch (e) { alert(e.message); b.disabled = false; }
 }
 
-// 출처가 있는 발언에 각주 번호를 매긴다 (같은 URL은 같은 번호)
-function footnotes(debates) {
-  const urls = [], num = {};
-  debates.forEach(d => { if (d.source) { if (!(d.source in num)) { urls.push(d.source); num[d.source] = urls.length; } } });
-  return {urls, num};
+// 새 댓글을 목록에 붙인다 (강조, 화면 밖이면 알림)
+function addComment(c, fresh, mine) {
+  if (!P || P.byId[c.id]) return;
+  P.comments.push(c); P.byId[c.id] = c; P.comments.sort((a, b) => a.id - b.id);
+  renderComments();
+  const el = document.querySelector(`#cmts [data-cid="${c.id}"]`);
+  if (!el) return;
+  if (fresh) { el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 2200); }
+  if (mine) { el.scrollIntoView({block: 'center', behavior: 'smooth'}); return; }
+  const rect = el.getBoundingClientRect();
+  if (rect.top > window.innerHeight - 70 || rect.bottom < 0) { P.unseen++; showToast(el); }
+}
+let toastEl = null;
+function showToast(target) {
+  hideToast();
+  toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.textContent = `새 댓글 ${P.unseen}개 ↓`;
+  toastEl.onclick = () => { target.scrollIntoView({block: 'center', behavior: 'smooth'}); P.unseen = 0; hideToast(); };
+  document.body.appendChild(toastEl);
+}
+function hideToast() { if (toastEl) toastEl.remove(); toastEl = null; }
+window.addEventListener('scroll', () => { if (toastEl && window.innerHeight + window.scrollY >= document.body.scrollHeight - 140) { if (P) P.unseen = 0; hideToast(); } });
+
+// 받은 댓글은 대기열에 넣고, 사람이 다는 것처럼 간격을 두고 하나씩 붙인다
+function gapFor(c, first) {
+  if (first) return rand(2000, 4000);
+  const n = c.content.length;
+  return Math.min(5000, Math.max(2000, 1200 + n * 45)) + rand(0, 700);
+}
+async function pump(token) {
+  if (P.pumping) return; P.pumping = true;
+  while (P && P.token === token && P.queue.length) {
+    const c = P.queue[0];
+    const due = P.lastShown + gapFor(c, P.firstInRound);
+    const wait = due - Date.now();
+    if (wait > 0) await sleep(wait);
+    if (!P || P.token !== token) return;
+    P.queue.shift(); P.firstInRound = false; P.lastShown = Date.now();
+    addComment(c, true, false);
+  }
+  if (P && P.token === token) { P.pumping = false; renderMore(); }
+}
+async function drained(token) { while (P && P.token === token && (P.queue.length || P.pumping)) await sleep(200); }
+
+async function runRound(kind, targets) {
+  if (!P) return;
+  if (P.busy) { if (kind === 'reply') P.pending.push(...targets); return; }
+  const token = P.token;
+  P.busy = true; P.firstInRound = true; P.lastShown = Date.now(); renderMore();
+  let err = null;
+  try {
+    await sse(`/posts/${P.post.id}/round`, {kind, targets}, {
+      comment: c => { if (P && P.token === token) { P.queue.push(c); pump(token); } },
+    });
+  } catch (e) {
+    if (e.status === 409 && /진행 중/.test(e.message)) { P.busy = false; if (kind === 'reply') P.pending.push(...targets); return pollBusy(token); }
+    if (e.status === 409 && /종료/.test(e.message)) { P.closed = true; }
+    else if (!(e.status === 409 && /이미 키배/.test(e.message))) err = {msg: e.message, kind, targets};
+  }
+  await drained(token);
+  if (!P || P.token !== token) return;
+  P.busy = false;
+  if (err) return renderMore(err);
+  renderMore();
+  if (P.pending.length) { const t = P.pending; P.pending = []; runRound('reply', t); }
 }
 
-function bubbles(selectable) {
-  const t = cur.thread, fn = footnotes(cur.debates);
-  const html = cur.debates.map(x => `<div class="bubble ${x.side} ${cur.influence === x.seq ? 'sel' : ''} ${!selectable && (cur.glow || []).includes(x.seq) ? 'glow' : ''}" data-seq="${x.seq}" ${selectable ? 'style="cursor:pointer"' : ''}>
-    <div class="who">${x.side} · ${esc(x.side === 'A' ? t.a_label : t.b_label)} ${KIND[x.kind] || ''}</div>
-    ${esc(x.content)}${x.source ? `<sup class="fn">${fn.num[x.source]}</sup>` : ''}</div>`).join('');
-  const panel = fn.urls.length ? `<button class="srcbtn" id="srcbtn">출처 보기</button>
-    <div class="srcpanel" id="srcpanel"><ol>${fn.urls.map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></li>`).join('')}</ol></div>` : '';
-  return html + panel;
-}
-function bindSources() {
-  const b = document.getElementById('srcbtn'); if (!b) return;
-  b.onclick = () => { const p = document.getElementById('srcpanel'); const o = p.classList.toggle('open'); b.textContent = o ? '출처 닫기' : '출처 보기'; };
-}
-
-function renderDebate() {
-  const t = cur.thread; cur.influence = null;
-  $app.innerHTML = head() + `<p class="sub">내 최초 선택: <b>${cur.first}</b></p>
-    <div class="card"><h2>토론</h2>${bubbles(true)}</div>
-    <div class="card"><h2>다시 선택해 주세요</h2>
-      <p class="notice">마음을 움직인 발언이 있다면 위에서 하나를 눌러 선택하세요. (없으면 그대로 두세요)</p>
-      <button class="btn a" data-c="A">A · ${esc(t.a_label)}</button>
-      <button class="btn b" data-c="B">B · ${esc(t.b_label)}</button></div>`;
-  bindSources();
-  document.querySelectorAll('.bubble').forEach(e => e.onclick = () => {
-    const s = +e.dataset.seq; cur.influence = cur.influence === s ? null : s;
-    document.querySelectorAll('.bubble').forEach(x => x.classList.toggle('sel', +x.dataset.seq === cur.influence));
-  });
-  document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
-    document.querySelectorAll('[data-c]').forEach(x => x.disabled = true);
-    try {
-      await api(`/votes/${cur.voteId}`, {method: 'PATCH', body: {choice: b.dataset.c, influence_seq: cur.influence}});
-      cur.final = b.dataset.c; renderResult(true);
-    } catch (e) { alert(e.message); viewThread(t.id); }
-  });
-}
-
-function bar(r) {
-  const a = r ? r.A * 100 : 0, b = r ? 100 - a : 0;
-  return `<div class="bar"><div class="A" style="width:${a}%">${a >= 12 ? pct(r.A) : ''}</div><div class="B" style="width:${b}%">${b >= 12 ? pct(r.B) : ''}</div></div>`;
-}
-
-// 그룹별 전후 찬반 막대 (응답 안 함 포함, 인원 표시)
-function groupBars(title, groups) {
-  return `<h3>${esc(title)}</h3>` + groups.map(g => g.n ? `<div class="grp">
-      <div class="nm"><b>${esc(g.label)}</b><span class="notice">n=${g.n}</span></div>
-      <div class="lbl">토론 전</div>${bar(g.before)}<div class="lbl">토론 후</div>${bar(g.after)}</div>`
-    : `<div class="grp"><div class="nm"><b>${esc(g.label)}</b><span class="notice">데이터 없음</span></div></div>`).join('');
-}
-
-async function renderResult(voted) {
-  const t = cur.thread;
-  $app.innerHTML = head() + '<p>결과를 불러오는 중…</p>';
-  let r;
-  try { r = await api(`/threads/${t.id}/result`); } catch (e) { return viewList(e.message); }
-  cur.debates = r.debates; cur.influence = null; cur.glow = r.influence_top;
-  const n = r.participants;
-  const my = voted ? `<p class="sub">내 선택: ${cur.first} → ${cur.final}</p>` : '<p class="sub">투표 없이 결과를 보고 있어요.</p>';
-  $app.innerHTML = head() + my + `<div class="card"><h2>전후 비율 <small class="notice">(참여 ${n}명)</small></h2>
-      ${n ? `<div>토론 전</div>${bar(r.before)}<div>토론 후</div>${bar(r.after)}
-      <div class="notice"><b style="color:var(--a)">A</b> ${esc(t.a_label)} / <b style="color:var(--b)">B</b> ${esc(t.b_label)}</div>
-      <button class="detailbtn" id="detailbtn">상세 통계 보기</button>
-      <div class="detail" id="detail">${groupBars('연령대별', r.ages)}${groupBars('성별', r.genders)}
-        <p class="notice">참여자가 직접 선택한 값이며 인원이 적을 수 있어요. 전체 의견을 대표하지 않습니다.</p></div>
-      <p>생각을 바꾼 비율 <span class="big">${pct(r.changed_ratio)}</span></p>` : '<p class="sub">아직 두 번의 선택을 마친 참여자가 없어요.</p>'}
-    </div>
-    <div class="card"><h2>토론</h2>${r.influence_top.length ? '<p class="notice">✨ 빛나는 발언: 가장 많은 사람의 마음을 움직인 발언</p>' : ''}${bubbles(false)}</div>
-    ${voted ? '' : '<button class="btn" id="goVote">이 주제에 투표하기</button>'}`;
-  bindSources();
-  const d = document.getElementById('detailbtn');
-  if (d) d.onclick = () => { const o = document.getElementById('detail').classList.toggle('open'); d.textContent = o ? '상세 통계 닫기' : '상세 통계 보기'; };
-  const g = document.getElementById('goVote'); if (g) g.onclick = renderFirstVote;
+// 다른 곳에서 진행 중인 라운드가 있으면 끝날 때까지 새 댓글을 가져온다
+async function pollBusy(token) {
+  if (!P) return;
+  P.busy = true; P.firstInRound = true; P.lastShown = Date.now(); renderMore();
+  while (P && P.token === token) {
+    await sleep(3000);
+    if (!P || P.token !== token) return;
+    let d; try { d = await api(`/posts/${P.post.id}?view=0`); } catch (_) { continue; }
+    d.comments.filter(c => !P.byId[c.id] && !P.queue.some(q => q.id === c.id)).forEach(c => P.queue.push(c));
+    pump(token);
+    if (!d.busy) break;
+  }
+  await drained(token);
+  if (!P || P.token !== token) return;
+  P.busy = false; renderMore();
+  if (P.pending.length) { const t = P.pending; P.pending = []; runRound('reply', t); }
 }
 
 // ---------- 라우팅 ----------
 function route() {
-  const m = location.hash.match(/^#\/t\/(\d+)/);
-  if (m) viewThread(+m[1]); else viewList();
+  const m = location.hash.match(/^#\/p\/(\d+)/);
+  window.scrollTo(0, 0);
+  if (m) viewPost(+m[1]); else if (location.hash === '#/write') viewWrite(); else viewList();
 }
 window.addEventListener('hashchange', route);
 route();

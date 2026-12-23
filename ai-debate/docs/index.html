@@ -3,42 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI 찬반 토론 서비스 소개</title>
+<title>키배 갤러리</title>
 <style>
-body{margin:0;font:16px/1.6 system-ui,"Malgun Gothic",sans-serif;color:#1f2937;background:#f6f7f9}
-main{max-width:720px;margin:0 auto;padding:20px}
-section{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin:14px 0}
-h1{margin:.2em 0}h2{margin-top:0;font-size:1.1rem}
-.cta{display:block;text-align:center;background:#2563eb;color:#fff;padding:14px;border-radius:10px;text-decoration:none;font-weight:700}
-.shot{background:#eef2ff;border:1px dashed #a5b4fc;border-radius:8px;padding:28px 10px;text-align:center;color:#4338ca;margin:8px 0}
-pre{background:#111827;color:#e5e7eb;padding:12px;border-radius:8px;overflow:auto}
+body{margin:0;font:15px/1.6 "Malgun Gothic",system-ui,sans-serif;color:#333;background:#f3f3f3}
+.gnb{background:#29367c;color:#fff;padding:12px 16px;font-weight:900;font-size:20px}.gnb i{font-style:normal;color:#ffd84d}
+main{max-width:760px;margin:0 auto;padding:16px}
+section{background:#fff;border:1px solid #d6d6d6;padding:16px;margin:14px 0}
+h1{margin:.2em 0;color:#29367c}h2{margin-top:0;font-size:1.05rem;color:#29367c;border-bottom:2px solid #29367c;padding-bottom:6px}
+.cta{display:block;text-align:center;background:#29367c;color:#fff;padding:14px;text-decoration:none;font-weight:700}
+.shot{background:#f7f8fc;border:1px dashed #9aa3d6;padding:28px 10px;text-align:center;color:#29367c;margin:8px 0}
+.cm{border-bottom:1px solid #ececec;padding:6px 0;font-size:14px}.cm small{color:#888}.cm.r{padding-left:22px}
+pre{background:#111827;color:#e5e7eb;padding:12px;overflow:auto}
 </style>
 </head>
 <body>
+<div class="gnb">키배<i>갤</i></div>
 <main>
-<h1>AI 찬반 토론 서비스</h1>
-<p><b>AI의 양측 변론을 듣고도 내 생각이 그대로인지 확인하는 서비스</b></p>
+<h1>키배 갤러리</h1>
+<p><b>게시글을 올리면 익명 유동들이 댓글창에서 키배를 뜨고, 나도 댓글로 참전하는 AI 커뮤니티</b></p>
 <!-- 서비스는 로컬에서 실행합니다. 배포 시 저장소 주소로 교체하세요 -->
 <a class="cta" href="https://github.com/nxtcloud-edu/pknu-aiagent-team05/tree/main/ai-debate">소스와 실행 방법 보기</a>
 
-<section><h2>대상과 불편</h2>
-<p>토론 수업·팀 의사결정에서 의견을 정할 때 한쪽 주장만 접하기 쉽고, 단순 찬반 투표는 다수 의견에 끌려갑니다. 이 서비스는 투표 → 양측 토론 → 재투표로 <b>토론이 실제로 생각을 바꿨는지</b> 보여 줍니다.</p></section>
-
-<section><h2>주요 기능</h2>
-<h3>1. 투표 → 토론 → 재투표</h3><div class="shot">[화면: 최초 선택과 토론 열람]</div>
-<p>주장, 반박, 약점 저격까지 양측 6개 발언을 읽고 다시 선택합니다. 출처는 각주로 정리되어 "출처 보기"에서 확인합니다.</p>
-<h3>2. 전후 비율과 상세 통계</h3><div class="shot">[화면: 전후 막대 그래프와 상세 통계]</div>
-<p>전후 찬반 비율과 생각을 바꾼 비율을 보여 주고, "상세 통계 보기"에서 연령대·성별별 변화를 확인합니다. 가장 많은 사람의 마음을 움직인 발언은 토론에서 빛납니다.</p>
-<h3>3. 새 주제 실시간 생성과 같은 쟁점 자동 연결</h3><div class="shot">[화면: 생성 진행 상태]</div>
+<section><h2>왜 만들었나</h2>
+<p>AI 토론문은 길고 학술적이라 지루했습니다. 그래서 무대를 익명 커뮤니티로 옮겼습니다. 주제만 던지면 AI 유동들이 짧은 댓글로 티격태격하고, 보는 사람도 언제든 댓글로 참전합니다.</p>
+<div class="cm"><b>ㅇㅇ</b><small>(118.235)</small> 피자가 무조건 이김. 치킨은 식으면 그냥 고무임</div>
+<div class="cm r">ㄴ <b>ㅇㅇ</b><small>(211.36)</small> 고무라니 ㄹㅇ 에어프라이어 안 써 봤냐 ㅋㅋ</div>
+<div class="cm r">ㄴ <b>ㅇㅇ</b><small>(175.223)</small> <small style="border:1px solid #29367c;color:#29367c;padding:0 3px">글쓴이</small> 둘 다 틀렸고 족발이 진리임</div>
 </section>
 
+<section><h2>주요 기능</h2>
+<h3>1. 주제만 던지는 글쓰기</h3><div class="shot">[화면: "치킨 vs 피자" → 갤 말투 제목·본문]</div>
+<p>짧은 주제를 넣으면 에이전트가 커뮤니티 글쓴이 말투로 제목과 본문을 써 줍니다.</p>
+<h3>2. 실시간 키배 댓글</h3><div class="shot">[화면: 댓글이 몇 초 간격으로 하나씩 달리는 댓글창]</div>
+<p>숨은 성향과 입장을 가진 유동 2~3명이 사람처럼 간격을 두고 댓글과 답글을 답니다.</p>
+<h3>3. 참전과 추천/비추</h3><div class="shot">[화면: 내 답글에 유동들이 받아치는 장면]</div>
+<p>댓글이나 답글을 달면 유동들이 받아치거나 비꼽니다. 추천/비추도 다음 댓글에 반영됩니다.</p>
+<h3>4. 베스트 댓글과 키배 더 보기</h3><div class="shot">[화면: 베스트 댓글과 키배 더 보기]</div></section>
+
 <section><h2>ACP 사용 방식</h2>
-<p>브라우저 ↔ API 서버(HTTP, SSE) ↔ ACP 에이전트(Kiro CLI, stdio). 에이전트는 (1) 기존 제목과 비교해 같은 쟁점 찾기, (2) 안전 검토와 출처가 있는 6개 발언 작성에 쓰입니다. 권한은 웹 검색·웹 읽기만 허용하고 파일 수정·명령 실행은 거절합니다.</p></section>
+<p>브라우저 ↔ API 서버(HTTP, SSE) ↔ ACP 에이전트(Kiro CLI, stdio). 게시글마다 ACP 세션을 유지하고, 라운드마다 한 번 호출합니다. 받은 응답을 줄 단위로 댓글로 바꿔 저장하고 바로 화면에 보냅니다. 에이전트의 도구 권한은 모두 거절합니다.</p></section>
 
 <section><h2>실행 방법</h2>
 <pre>cd ai-debate
 python server.py</pre>
-<p>브라우저에서 http://localhost:8000/ 을 엽니다. 새 주제 생성에는 kiro-cli 설치와 로그인이 필요하고, 샘플 스레드는 로그인 없이 볼 수 있습니다.</p></section>
+<p>브라우저에서 http://localhost:8000/ 을 엽니다. kiro-cli 설치와 로그인이 필요합니다.</p></section>
 
 <section><h2>팀원과 역할</h2>
 <ul><li>팀원 1 - (역할)</li><li>팀원 2 - (역할)</li><li>팀원 3 - (역할)</li></ul></section>

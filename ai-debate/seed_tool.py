@@ -1,16 +1,19 @@
-"""샘플 스레드(seed/threads.json) 만들기.
+"""시드 게시글(seed/posts.json) 만들기. 실제 에이전트(kiro-cli)로 글과 첫 키배 댓글을 생성한다.
 
-  python seed_tool.py generate "주제1" "주제2" ...   에이전트로 토론을 생성해 seed에 추가
-  python seed_tool.py export                                         현재 DB의 스레드를 seed로 내보내기(덮어쓰기)
+  python seed_tool.py "탕수육 부먹 vs 찍먹" "민트초코" ...     주제마다 게시글 + 키배 댓글을 생성해 seed에 추가
 """
 import json
 import os
 import sys
+import tempfile
 
-import agent
-import db
+os.environ["DB_PATH"] = os.path.join(tempfile.mkdtemp(), "seed.db")   # 실제 DB는 건드리지 않는다
 
-SEED = db.SEED_PATH
+import agent  # noqa: E402
+import board  # noqa: E402
+import db  # noqa: E402
+
+SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed", "posts.json")
 
 
 def load():
@@ -23,41 +26,42 @@ def load():
 def save(items):
     os.makedirs(os.path.dirname(SEED), exist_ok=True)
     with open(SEED, "w", encoding="utf-8") as f:
-        json.dump(items, f, ensure_ascii=False, indent=2)
+        json.dump(items, f, ensure_ascii=False, indent=1)
     print(f"{len(items)}개 저장: {SEED}")
 
 
-def generate(topics):
-    items = load()
-    for topic in topics:
-        print(f"생성 중: {topic}")
-        gen = agent.generate_debate(topic, print)
-        if gen.get("refused"):
-            print("  거절됨:", gen["reason"])
-            continue
-        first, debates = agent.arrange(gen)
-        items.append({"title": gen["title"], "a_label": gen["a_label"], "b_label": gen["b_label"],
-                      "first_side": first, "debates": debates})
-        save(items)
-
-
-def export():
+def generate(topic):
+    res = agent.write_post(topic)
+    if res.get("refused"):
+        print("  거절됨:", res["reason"])
+        return None
+    author = board.random_ip()
+    post = dict(res, author_ip=author)
+    personas = board.make_personas(post, author)
     with db.connect() as con:
-        out = []
-        for t in con.execute("SELECT * FROM threads WHERE status='ready' ORDER BY id"):
-            ds = [dict(d) for d in con.execute(
-                "SELECT seq, side, kind, content, source, is_fact FROM debates WHERE thread_id=? ORDER BY seq", (t["id"],))]
-            out.append({"title": t["title"], "a_label": t["a_label"], "b_label": t["b_label"],
-                        "first_side": t["first_side"], "debates": ds})
-    save(out)
+        pid = db.insert_post(con, post, personas)
+    show = lambda ev, c: print(f"  ㅇㅇ({c['ip']}): {c['content']}")
+    board.run_round(pid, "first", [], show)
+    board.run_round(pid, "more", [], show)
+    with db.connect() as con:
+        rows = [dict(r) for r in con.execute("SELECT * FROM comments WHERE post_id=? ORDER BY id", (pid,))]
+    comments = [{"key": r["id"], "parent": r["parent_id"], "author": r["author"], "num": r["num"],
+                 "ip": r["ip"], "content": r["content"]} for r in rows]
+    keep = ("head", "title", "body", "author_ip", "op_stance", "counter_stance", "third_stance")
+    return {"post": {k: post[k] for k in keep}, "personas": personas, "comments": comments}
 
 
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    if args and args[0] == "generate" and len(args) > 1:
-        generate(args[1:])
-    elif args and args[0] == "export":
-        db.init()
-        export()
-    else:
+    topics = sys.argv[1:]
+    if not topics:
         print(__doc__)
+        sys.exit(0)
+    db.init()
+    items = load()
+    for t in topics:
+        print(f"생성 중: {t}")
+        it = generate(t)
+        if it:
+            print(f"  제목: {it['post']['title']}")
+            items.append(it)
+            save(items)
