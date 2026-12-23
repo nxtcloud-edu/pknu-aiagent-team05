@@ -39,7 +39,7 @@ const S = {
   camPos: new THREE.Vector3(0, 2.4, 3.5), camLook: new THREE.Vector3(0, 1.4, TARGET_Z),
   goalPos: new THREE.Vector3(0, 2.4, 3.5), goalLook: new THREE.Vector3(0, 1.4, TARGET_Z), lerp: 0.05, goalFov: 55, shake: 0,
   slowT: 0, shownTotal: 0, debris: [],
-  events: [], ev: { storm: false, warn: false, gust: 0 }, yawMax: MAX_YAW,
+  events: [], ev: { wind: 0, windY: 0, storm: false, gust: null }, yawMax: MAX_YAW, windY: 0, aimStart: 0, gustK: 0,
   sway: { x: 0, y: 0 }, swayAmp: 1, breath: 1, out: false, holdKey: false, clutch: false, beatT: 0, leafT: 0,
 };
 const npcState = { react: 0, mood: 'laugh' };
@@ -90,13 +90,21 @@ function flyScore(points, total, session) {
     }, i * 45);
   }, 620);
 }
-function renderWind(w) {
-  $('windVal').textContent = Math.abs(w).toFixed(1);
+// 바람 표시: 화살표가 360도로 방향을 가리키고, 숫자는 전체 세기
+function renderWind(wx, wy) {
+  const s = Math.hypot(wx, wy);
+  $('windVal').textContent = s.toFixed(1);
   const a = $('windArrow');
-  a.textContent = Math.abs(w) < 0.3 ? '•' : '➜';
-  a.classList.toggle('left', w < 0);
-  const n = Math.round(Math.abs(w));
+  a.textContent = s < 0.3 ? '•' : '➜';
+  a.style.transform = s < 0.3 ? '' : `rotate(${(-Math.atan2(wy, wx) * 180) / Math.PI}deg)`;
+  const n = Math.round(s);
   [...$('windPips').children].forEach((el, i) => el.classList.toggle('on', i < n));
+}
+// 돌풍: 조준을 시작한 뒤 경과 시간 tau(초)에 따라 0 → 최대 → 0 으로 반복
+function windAt(tau) {
+  const g = S.ev.gust;
+  const k = g ? 0.5 - 0.5 * Math.cos((tau / g.period) * Math.PI * 2 + g.phase) : 0;
+  return [S.ev.wind + (g ? g.x * k : 0), (S.ev.windY || 0) + (g ? g.y * k : 0), k];
 }
 // fx: { perfect, robin } 연출 종류
 function showPopup(p, fx = {}) {
@@ -209,17 +217,18 @@ function hideClutch() {
 }
 
 function nextShot() {
-  S.ev = S.events[S.shot] || { wind: S.winds[S.shot], storm: false, warn: false, gust: 0 };
-  S.wind = S.ev.wind;
+  S.ev = S.events[S.shot] || { wind: S.winds[S.shot], windY: 0, storm: false, gust: null };
+  S.aimStart = performance.now();
+  [S.wind, S.windY, S.gustK] = windAt(0);
   S.yawMax = S.ev.storm ? YAW_STORM : MAX_YAW;
   Object.assign(S, { breath: 1, out: false, swayAmp: 1, sway: { x: 0, y: 0 } });
-  renderWind(S.wind);
+  renderWind(S.wind, S.windY);
   hideNpc();
   $('powerFill').style.width = '0%';
   $('hint').classList.toggle('hidden', S.demo);
   $('stormBanner').classList.toggle('hidden', !S.ev.storm);
   document.body.classList.toggle('storm', S.ev.storm);
-  $('gustWarn').classList.toggle('hidden', !S.ev.warn);
+  $('gustWarn').classList.toggle('hidden', !S.ev.gust);
   if (S.ev.storm) { sfx.stormWind(1); sfx.gust(); }
   if (S.shot === 2) showClutch(S.session); else hideClutch();
   S.state = 'aim'; S.lerp = 0.08;
@@ -263,11 +272,7 @@ function fire(power) {
   hideClutch();
   $('gustWarn').classList.add('hidden');
   document.body.classList.remove('holding');
-  if (S.ev.gust) {   // 돌풍: 쏘는 순간 바람이 바뀜
-    S.wind = Math.round((S.wind + S.ev.gust) * 10) / 10;
-    renderWind(S.wind); sfx.gust();
-    const w = $('hudWind'); w.classList.remove('gusted'); void w.offsetWidth; w.classList.add('gusted');
-  }
+  // 돌풍이 있어도 쏘는 순간 화면에 보이던 바람(S.wind, S.windY)이 비행 내내 그대로 적용됨
   S.state = 'flying';
 }
 
@@ -277,7 +282,7 @@ function stepFlight(dt) {
   S.flightT += dt;
   S.prev.copy(a.position);
   S.vel.x += S.wind * WIND_FACTOR * dt;
-  S.vel.y -= GRAVITY * dt;
+  S.vel.y += S.windY * WIND_FACTOR * dt - GRAVITY * dt;
   a.position.addScaledVector(S.vel, dt);
   a.quaternion.setFromUnitVectors(UP, tmp.copy(S.vel).normalize());
 
@@ -413,7 +418,7 @@ async function demoRound() {
   clearArrows();
   const r = await api('/api/demo/events');
   if (session !== S.session || !S.demo) return;
-  S.events = r.ok ? r.data.events : [0, 0, 0].map(() => ({ wind: 0, storm: false, warn: false, gust: 0 }));
+  S.events = r.ok ? r.data.events : [0, 0, 0].map(() => ({ wind: 0, windY: 0, storm: false, gust: null }));
   S.winds = S.events.map((e) => e.wind);
   Object.assign(S, { shot: 0, total: 0, results: [null, null, null] });
   setTotal(0);
@@ -429,15 +434,21 @@ function stopDemo() {
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 function botShoot() {
   const session = S.session;
-  const driftM = 0.5 * S.wind * WIND_FACTOR * 0.25;        // 바람에 밀리는 거리(대략)
-  const yaw = -Math.atan(driftM / -TARGET_Z) + gauss() * 0.03;
-  const pitch = gauss() * 0.025;
+  const hold = CHARGE_TIME + 0.1;
+  // 돌풍이 있으면 바람이 가장 약해지는 순간에 놓도록 발사 시점을 고름
+  let fireAt = 2.8;
+  const g = S.ev.gust;
+  if (g) { const n = Math.ceil(2.4 / g.period + g.phase / (Math.PI * 2)); fireAt = g.period * (n - g.phase / (Math.PI * 2)); }
+  const [wx, wy] = windAt(fireAt);
+  const drift = (w) => 0.5 * w * WIND_FACTOR * 0.25;        // 바람에 밀리는 거리(대략)
+  const yaw = -Math.atan(drift(wx) / -TARGET_Z) + gauss() * 0.03;
+  const pitch = -Math.atan(drift(wy) / -TARGET_Z) + gauss() * 0.025;
   S.botGoal = { x: 0.5 + yaw / (2 * S.yawMax), y: 1 - (pitch + MAX_PITCH_DOWN) / (MAX_PITCH_UP + MAX_PITCH_DOWN) };
   setTimeout(() => {
     if (session !== S.session || S.state !== 'aim') return;
     S.charging = true; S.chargeStart = performance.now();
-    setTimeout(() => { if (session === S.session) release(); }, CHARGE_TIME * 1000 + 100);
-  }, 1500);
+    setTimeout(() => { if (session === S.session) release(); }, hold * 1000);
+  }, (fireAt - hold) * 1000);
 }
 async function demoShot(dx, dy) {
   const d = Math.hypot(dx, dy);
@@ -463,13 +474,13 @@ function animateNpc(t, dt) {
   npc.rotation.y = Math.atan2(camera.position.x - npc.position.x, camera.position.z - npc.position.z);
 }
 function animateWindFlag(t) {
-  const w = S.state === 'nick' ? 2.5 : S.wind;
-  const st = Math.min(1, Math.abs(w) / 5);
+  const w = S.state === 'nick' ? 2.5 : S.wind, wy = S.state === 'nick' ? 0 : S.windY;
+  const st = Math.min(1, Math.hypot(w, wy) / 5);
   const storm = S.state !== 'nick' && S.ev.storm;
   const freq = 4 + st * 6 + (storm ? 14 : 0), amp = 0.18 * (0.3 + st) * (storm ? 2.2 : 1);
-  // 돌풍 예고: 조준 중에 불규칙하게 홱홱 꺾임
-  const twitch = S.state === 'aim' && S.ev.warn ? Math.max(0, Math.sin(t * 2.3) * Math.sin(t * 5.1)) * Math.sin(t * 31) * 0.9 : 0;
-  windFlag.rotation.set(0, (w >= 0 ? 0 : Math.PI) + Math.sin(t * freq) * amp + twitch, -(1 - st) * 1.15 + Math.sin(t * 3) * 0.04 + twitch * 0.3);
+  // 좌우는 깃발 방향, 위아래 성분은 깃발 끝이 들리거나 처지는 각도로
+  const elev = Math.atan2(wy, Math.abs(w) + 0.01) * 0.8;
+  windFlag.rotation.set(0, (w >= 0 ? 0 : Math.PI) + Math.sin(t * freq) * amp, -(1 - st) * 1.15 + st * elev + Math.sin(t * 3) * 0.04);
 }
 
 let last = performance.now();
@@ -512,6 +523,13 @@ function loop(now) {
   if (S.state === 'nick') {
     S.goalPos.set(Math.sin(t / 5) * 2.2, 2.4, 3.5); S.goalLook.set(0, 1.4, TARGET_Z); S.goalFov = 55; S.lerp = 0.04;
   } else if (S.state === 'aim') {
+    if (S.ev.gust) {   // 돌풍: 바람 수치, 화살표, 깃발이 실시간으로 오르내림
+      const prevK = S.gustK;
+      [S.wind, S.windY, S.gustK] = windAt((performance.now() - S.aimStart) / 1000);
+      renderWind(S.wind, S.windY);
+      $('gustWarn').style.setProperty('--k', S.gustK.toFixed(3));
+      if (prevK < 0.35 && S.gustK >= 0.35) sfx.gust();
+    }
     if (S.demo) {
       S.mouse.x += (S.botGoal.x - S.mouse.x) * 0.05;
       S.mouse.y += (S.botGoal.y - S.mouse.y) * 0.05;

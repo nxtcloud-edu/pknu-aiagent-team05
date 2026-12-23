@@ -11,15 +11,21 @@ const rounds = new Map(); // roundId -> { player, winds, events, shots, createdA
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const rand = (a, b) => a + Math.random() * (b - a);
-// 화살마다 바람과 이벤트를 정함. +는 오른쪽
-// - 폭풍(약 10%): 10~18 m/s, 명중하면 점수 2배
-// - 돌풍 예고(약 35%): 그중 70%는 발사 순간 바람이 1.5~3 m/s 바뀜 (나머지는 예고만)
+// 화살마다 바람과 이벤트를 정함. wind: 좌우(+오른쪽), windY: 위아래(+위로 부는 상승 기류)
+// - 기본 바람: 360도 아무 방향, 0~5 m/s. 위아래 성분은 0.6배로 약하게 (조준 범위 안에서 보정 가능)
+// - 폭풍(약 10%): 좌우 10~18 m/s, 명중하면 점수 2배
+// - 돌풍(약 35%): 조준하는 동안 정해진 주기로 세졌다 약해짐. 쏘는 순간 화면에 보이는 바람이 그대로 적용됨
+//   돌풍 방향은 기본 바람과 따로 정해서, 오르내리는 동안 바람 방향도 돌아감
 function makeShot(force = {}) {
   const sign = Math.random() < 0.5 ? -1 : 1;
-  if (force.storm || Math.random() < 0.1) return { wind: r1(sign * rand(10, 18)), storm: true, warn: false, gust: 0 };
-  const warn = !!force.gust || Math.random() < 0.35;
-  const gust = warn && (force.gust || Math.random() < 0.7) ? r1((Math.random() < 0.5 ? -1 : 1) * rand(1.5, 3)) : 0;
-  return { wind: r1(rand(-5, 5)), storm: false, warn, gust };
+  if (force.storm || Math.random() < 0.1) return { wind: r1(sign * rand(10, 18)), windY: r1(rand(-1.5, 1.5)), storm: true, gust: null };
+  const a = rand(0, Math.PI * 2), s = rand(0, 5);
+  let gust = null;
+  if (force.gust || Math.random() < 0.35) {
+    const ga = rand(0, Math.PI * 2), gs = rand(2, 3.5);
+    gust = { x: r1(Math.cos(ga) * gs), y: r1(Math.sin(ga) * gs * 0.6), period: r1(rand(2, 3.2)), phase: r1(rand(0, Math.PI * 2)) };
+  }
+  return { wind: r1(Math.cos(a) * s), windY: r1(Math.sin(a) * s * 0.6), storm: false, gust };
 }
 
 const dbCall = async (path, opts = {}) => {
