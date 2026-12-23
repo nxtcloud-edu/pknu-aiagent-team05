@@ -1,0 +1,1317 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부경대 AI Agent 심화 과정 5팀 · 두근두근 양궁장 & 키배 갤러리</title>
+<!--
+  5팀 통합 발표 슬라이드 (S3 정적 웹 호스팅용, 외부 파일 없이 이 파일 하나로 동작)
+    위(기본) : 두근두근 양궁장 (이명준, AWS 3-Tier 게임)   ← archery-game/docs/index.html
+    아래     : 키배 갤러리 (조재명, ACP 에이전트 서비스)    ← ai-debate/docs/index.html
+
+  이동: ←→ 슬라이드, ↓↑ 프로젝트 (휴대폰은 좌우/위아래 스와이프, 오른쪽 프로젝트 버튼)
+  주소: index.html#archery/3, index.html#kibae/2 처럼 바로 열 수 있다.
+  각 프로젝트 스타일은 .track.archery / .track.kibae 아래로 한정되어 서로 섞이지 않는다.
+-->
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font: 18px/1.65 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; color: #2b2f3a; background: #1d2450; user-select: none; }
+[hidden] { display: none !important; }
+
+/* ===== 공통 프레임: 세로(프로젝트) × 가로(슬라이드) ===== */
+#stage { height: 100%; transition: transform .7s cubic-bezier(.6, 0, .2, 1); }
+.track { height: 100%; overflow: hidden; position: relative; }
+.deck { display: flex; height: 100%; transition: transform .6s cubic-bezier(.6, 0, .2, 1); }
+.slide { flex: 0 0 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 40px 22px 92px; position: relative; }
+
+/* 공통 이동 장치 (색은 현재 프로젝트의 --nav-* 변수를 따른다) */
+body { --nav-bg: #fff; --nav-ink: #29367c; --nav-shadow: #b9c0e0; --nav-on: #29367c; --nav-dot: #fff; }
+.nav { position: fixed; top: 50%; transform: translateY(-50%); width: 54px; height: 54px; border: none; border-radius: 50%;
+  background: var(--nav-bg); color: var(--nav-ink); font-size: 1.5rem; cursor: pointer; z-index: 20;
+  box-shadow: 0 4px 0 var(--nav-shadow), 0 8px 16px rgba(0, 0, 0, .18); }
+.nav:disabled { opacity: .3; cursor: default; }
+#prev { left: 16px; } #next { right: 16px; }
+#dots { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 9px; z-index: 20; }
+#dots button { width: 12px; height: 12px; padding: 0; border: none; border-radius: 50%; background: var(--nav-dot); opacity: .55; cursor: pointer; transition: width .3s; }
+#dots button.on { width: 34px; border-radius: 999px; background: var(--nav-on); opacity: 1; }
+#count { position: fixed; right: 20px; bottom: 20px; font-size: .85rem; color: var(--nav-ink); background: rgba(255, 255, 255, .85); padding: 3px 12px; border-radius: 999px; z-index: 20; }
+#projects { position: fixed; right: 18px; top: 16px; display: flex; gap: 8px; z-index: 21; }
+#projects button { border: none; cursor: pointer; font: inherit; font-size: .78rem; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .7); color: #333; text-align: right; }
+#projects button.on { background: var(--nav-on); color: #fff; font-weight: 700; }
+
+
+/* 다음 프로젝트 안내, 시네마틱 재생 중 이동 장치 숨김 */
+.next-proj { margin-top: 14px; display: inline-block; font-size: .9rem; padding: 4px 14px; border-radius: 999px; background: rgba(255, 255, 255, .8); animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+.nav, #dots, #count, #projects { transition: opacity .4s; }
+body.cinema .nav, body.cinema #dots, body.cinema #count, body.cinema #projects { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .next-proj { animation: none; } }
+
+/* ===== 두근두근 양궁장 전용 스타일 (archery-game/docs/index.html에서 옮김, .track.archery 아래로 한정) ===== */
+.track.archery { font: 18px/1.7 system-ui, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+.track.archery { --ink:#4a3a28; --sub:#8a6d4c; --line:#ead9b5; --card:#fffaeb; --green:#57a948; --blue:#3f8fc4; --orange:#f08a3c; --purple:#7a5fc0; }
+.track.archery { margin:0; height:100%; overflow:hidden; }
+.track.archery { font:18px/1.7 system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif; color:var(--ink);
+  background:linear-gradient(#bfe6fb 0%, #e8f7ff 45%, #d8f0c4 45.1%, #b9e19d 100%);  }
+.track.archery .deck { display:flex; height:100%; transition:transform .6s cubic-bezier(.6,0,.2,1); }
+.track.archery .slide { flex:0 0 100%; height:100%; display:flex; align-items:center; justify-content:center; padding:40px 22px 90px; }
+.track.archery .card { width:min(860px, 100%); max-height:100%; overflow:auto; background:var(--card); border-radius:36px; padding:40px 44px;
+  box-shadow:0 0 0 6px #fff, 0 0 0 10px #f3c96b, 0 14px 0 6px #dfae55, 0 30px 50px rgba(60,40,10,.25); }
+.track.archery .card.center { text-align:center; }
+.track.archery h1 { margin:0; font-size:clamp(2rem, 6vw, 3.2rem); }
+.track.archery h2 { margin:0 0 18px; font-size:clamp(1.5rem, 4vw, 2.1rem); }
+.track.archery h2 small { display:block; font-size:1rem; font-weight:normal; color:var(--sub); }
+.track.archery p.lead { font-size:1.15rem; color:var(--sub); margin:.4em 0 0; }
+.track.archery .cta { display:inline-block; margin-top:22px; background:var(--green); color:#fff; padding:14px 36px; border-radius:999px; text-decoration:none;
+  font-weight:700; font-size:1.1rem; box-shadow:0 6px 0 #3f8a34; transition:transform .1s; }
+.track.archery .cta:hover { transform:translateY(-2px); }
+.track.archery .big-ic { font-size:4.5rem; line-height:1; }
+.track.archery .hint { margin-top:26px; font-size:.9rem; color:var(--sub); }
+.track.archery .flow { display:flex; align-items:stretch; gap:12px; margin:8px 0 22px; position:relative; }
+.track.archery .step { flex:1; background:#fff; border:3px solid var(--line); border-radius:22px; padding:18px 10px; text-align:center; }
+.track.archery .step .ic { font-size:2.6rem; line-height:1.2; }
+.track.archery .step b { display:block; font-size:1.15rem; }
+.track.archery .step span { font-size:.9rem; color:var(--sub); }
+.track.archery .step.front { border-color:#a9d3ef; }
+.track.archery .step.back { border-color:#f7c49c; }
+.track.archery .step.db { border-color:#cbbcf0; }
+.track.archery .arrow { align-self:center; font-size:1.8rem; color:var(--sub); }
+.track.archery .analogy { background:#fff; border-radius:18px; padding:14px 18px; font-size:1.05rem; }
+.track.archery .role { display:flex; gap:26px; align-items:flex-start; }
+.track.archery .role .big-ic { flex:none; width:110px; height:110px; border-radius:30px; display:flex; align-items:center; justify-content:center; font-size:3.6rem; }
+.track.archery .front .big-ic { background:#e4f2fb; }
+.track.archery .back .big-ic { background:#fff0e0; }
+.track.archery .db .big-ic { background:#efeafb; }
+.track.archery .role .one { font-size:1.25rem; font-weight:700; margin:0 0 10px; }
+.track.archery .front .one { color:var(--blue); }
+.track.archery .back .one { color:var(--orange); }
+.track.archery .db .one { color:var(--purple); }
+.track.archery ul.items { list-style:none; padding:0; margin:0; }
+.track.archery ul.items li { background:#fff; border-radius:14px; padding:9px 14px; margin:8px 0; }
+.track.archery .why li b { display:block; font-size:1.1rem; }
+.track.archery .slide .pop { opacity:0; transform:translateY(16px); transition:opacity .45s, transform .45s cubic-bezier(.3,1.5,.5,1); }
+.track.archery .slide.active .pop { opacity:1; transform:none; }
+.track.archery .slide.active .pop:nth-child(1) { transition-delay:.15s; }
+.track.archery .slide.active .pop:nth-child(2) { transition-delay:.3s; }
+.track.archery .slide.active .pop:nth-child(3) { transition-delay:.45s; }
+.track.archery .slide.active .pop:nth-child(4) { transition-delay:.6s; }
+.track.archery .slide.active .pop:nth-child(5) { transition-delay:.75s; }
+.track.archery .slide.active .bounce { animation:bounce 1.6s ease-in-out .3s infinite; }
+@keyframes bounce { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
+.track.archery .slide.hero { padding:0; display:block; position:relative; overflow:hidden; background:#bfe6fb; }
+.track.archery #heroCanvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.track.archery #heroUi { position:absolute; left:7vw; top:50%; transform:translateY(-50%); width:min(46vw, 560px); pointer-events:none; }
+.track.archery #heroUi > * { opacity:0; transform:translateY(26px); transition:opacity .7s, transform .8s cubic-bezier(.3,1.5,.5,1); }
+.track.archery #heroUi.show > * { opacity:1; transform:none; pointer-events:auto; }
+.track.archery #heroUi.show > :nth-child(2) { transition-delay:.12s; }
+.track.archery #heroUi.show > :nth-child(3) { transition-delay:.3s; }
+.track.archery #heroUi.show > :nth-child(4) { transition-delay:.45s; }
+.track.archery #heroUi.show > :nth-child(5) { transition-delay:.6s; }
+.track.archery .eyebrow { display:inline-block; background:#fff; color:var(--orange); font-weight:700; font-size:.95rem; padding:4px 16px; border-radius:999px; box-shadow:0 3px 0 #e6d3a8; }
+.track.archery #heroUi h1 { font-size:clamp(2.8rem, 7vw, 5.6rem); line-height:1.04; margin:.2em 0 .25em; color:#fff; letter-spacing:-.02em;
+  text-shadow:0 3px 0 #f6a85c, 0 6px 0 #e08a3c, 0 9px 0 #c06a22, 0 18px 26px rgba(80,40,10,.35); }
+.track.archery #heroUi .lead { display:inline-block; margin:0; background:rgba(255,250,235,.9); color:var(--ink); padding:6px 16px; border-radius:16px; font-size:1.1rem; }
+.track.archery #heroUi .cta { margin-top:20px; }
+.track.archery #heroUi .hint { margin-top:16px; color:var(--ink); }
+.track.archery .hero-btn { position:absolute; z-index:4; border:none; cursor:pointer; font:inherit; font-size:.9rem; padding:6px 16px; border-radius:999px; }
+.track.archery #heroSkip { top:18px; right:18px; background:rgba(20,14,8,.55); color:#f6e7cc; }
+.track.archery #heroReplay { left:22px; bottom:24px; background:#fffaeb; color:var(--ink); box-shadow:0 4px 0 #e6d3a8; }
+@media (max-aspect-ratio: 4/5) {
+.track.archery #heroUi { left:50%; top:auto; bottom:84px; transform:translateX(-50%); width:88vw; text-align:center; }
+.track.archery #heroReplay { bottom:auto; top:18px; }
+}
+@media (max-width:700px) {
+.track.archery .card { padding:28px 22px; border-radius:28px; }
+.track.archery .flow { flex-direction:column; }
+.track.archery .arrow { transform:rotate(90deg); }
+.track.archery .role { flex-direction:column; align-items:center; text-align:center; gap:14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+.track.archery .deck, .track.archery .slide .pop { transition:none; }
+.track.archery .slide.active .bounce { animation:none; }
+}
+
+/* ===== 키배 갤러리 전용 스타일 ===== */
+
+.track.kibae { --navy: #29367c; --navy2: #1e2a66; --red: #d31900; --hl: #fff6c9; --mut: #7a8194; --bd: #d9dce6; --bg2: #f6f7fb;
+  background: radial-gradient(1200px 600px at 80% -10%, #3a4aa0 0%, transparent 60%), linear-gradient(160deg, #1d2450, #29367c 60%, #1e2a66); }
+.kibae .card { width: min(980px, 100%); max-height: 100%; overflow: auto; background: #fff; border-radius: 6px; padding: 0 0 22px;
+  box-shadow: 0 0 0 1px #0002, 0 22px 50px rgba(0, 0, 0, .35); }
+.kibae .card > .gbar { position: sticky; top: 0; z-index: 2; background: var(--navy); color: #fff; padding: 10px 26px; display: flex; align-items: center; gap: 10px; font-size: .85rem; }
+.kibae .gbar b { font-size: 1.05rem; letter-spacing: -1px; } .kibae .gbar b i { font-style: normal; color: #ffd84d; }
+.kibae .gbar span { opacity: .75; }
+.kibae .in { padding: 26px 40px 0; }
+.kibae h1 { margin: 0; font-size: clamp(2.4rem, 6vw, 4rem); letter-spacing: -2px; line-height: 1.1; }
+.kibae h2 { margin: 0 0 6px; font-size: clamp(1.4rem, 3.6vw, 2rem); color: var(--navy); letter-spacing: -1px; }
+.kibae h2 + .sub { margin: 0 0 18px; color: var(--mut); font-size: 1rem; border-bottom: 2px solid var(--navy); padding-bottom: 12px; }
+.kibae .cta { display: inline-block; background: #ffd84d; color: #1e2a66; padding: 13px 30px; border-radius: 4px; text-decoration: none; font-weight: 800;
+  box-shadow: 0 5px 0 #c9a72a; transition: transform .1s; }
+.kibae .cta:hover { transform: translateY(-2px); }
+.kibae .cta.navy { background: var(--navy); color: #fff; box-shadow: 0 5px 0 #141c4a; }
+.kibae .tag { display: inline-block; font-size: .78rem; padding: 1px 9px; border-radius: 3px; background: #eef0fa; color: var(--navy); font-weight: 700; }
+.kibae .mut { color: var(--mut); }
+.kibae ul.items { list-style: none; padding: 0; margin: 0; }
+.kibae ul.items li { background: var(--bg2); border-left: 4px solid var(--navy); padding: 9px 14px; margin: 8px 0; }
+.kibae ul.items li b { color: var(--navy); }
+.kibae .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.kibae .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.kibae .box { border: 1px solid var(--bd); border-radius: 4px; padding: 14px 16px; background: #fff; }
+.kibae .box h3 { margin: 0 0 6px; font-size: 1.05rem; color: var(--navy); }
+.kibae .box p { margin: 0; font-size: .95rem; }
+.kibae .ic { font-size: 2rem; line-height: 1.2; }
+
+/* 내용이 많은 슬라이드용 촘촘한 목록 */
+.kibae .dense { font-size: .88rem; line-height: 1.5; }
+.kibae ul.dense li { padding: 7px 12px; margin: 6px 0; }
+.kibae .seq.dense li { padding: 5px 0; }
+.kibae .traits.dense .trait { padding: 7px 10px; }
+
+/* 들어올 때 하나씩 나타나기 */
+.kibae .slide .pop { opacity: 0; transform: translateY(14px); transition: opacity .45s, transform .45s cubic-bezier(.3, 1.4, .5, 1); }
+.kibae .slide.active .pop { opacity: 1; transform: none; }
+.kibae .slide.active .pop.d1 { transition-delay: .12s; } .kibae .slide.active .pop.d2 { transition-delay: .24s; }
+.kibae .slide.active .pop.d3 { transition-delay: .36s; } .kibae .slide.active .pop.d4 { transition-delay: .48s; }
+.kibae .slide.active .pop.d5 { transition-delay: .6s; } .kibae .slide.active .pop.d6 { transition-delay: .72s; }
+
+/* 게시판 모형 (실제 서비스 화면과 같은 모양) */
+.kibae .mock { border: 1px solid var(--bd); border-radius: 4px; overflow: hidden; background: #fff; font-size: 13px; line-height: 1.5; text-align: left; }
+.kibae .mock .mh { background: var(--navy); color: #fff; padding: 6px 12px; font-weight: 900; letter-spacing: -1px; }
+.kibae .mock .mh i { font-style: normal; color: #ffd84d; }
+.kibae .mock .gt { padding: 8px 12px 6px; border-bottom: 2px solid var(--navy); color: var(--navy); font-weight: 700; font-size: 15px; }
+.kibae .mock table { width: 100%; border-collapse: collapse; }
+.kibae .mock th { font-weight: 400; color: #666; background: #fafafa; border-bottom: 1px solid var(--bd); padding: 5px 4px; }
+.kibae .mock td { border-bottom: 1px solid #eee; padding: 6px 4px; text-align: center; color: #666; white-space: nowrap; }
+.kibae .mock td.t { text-align: left; white-space: normal; color: #222; }
+.kibae .cnt { color: var(--red); font-weight: 700; margin-left: 3px; }
+.kibae .newb { display: inline-block; background: var(--red); color: #fff; font-size: 9px; font-weight: 700; padding: 0 3px; margin-left: 3px; border-radius: 2px; }
+.kibae .nick { letter-spacing: -2px; margin-right: 1px; color: #333; }
+.kibae .ip { color: #999; font-size: 11px; }
+.kibae .op { display: inline-block; font-size: 10px; border: 1px solid var(--navy); color: var(--navy); padding: 0 3px; margin-left: 3px; border-radius: 2px; }
+.kibae .ptitle { padding: 10px 12px 4px; font-weight: 700; font-size: 15px; color: #222; }
+.kibae .pmeta { padding: 0 12px 8px; color: #999; font-size: 11px; border-bottom: 1px solid var(--bd); }
+.kibae .pbody { padding: 12px; white-space: pre-line; font-size: 13.5px; }
+.kibae .ch { padding: 7px 12px; border-top: 2px solid var(--navy); border-bottom: 1px solid #eee; font-weight: 700; font-size: 13px; }
+.kibae .cm { padding: 6px 12px; border-bottom: 1px solid #eee; }
+.kibae .cm .tx { color: #222; }
+.kibae .cm .ft { color: #aaa; font-size: 10.5px; display: flex; gap: 8px; }
+.kibae .cm .ft .sp { flex: 1; }
+.kibae .cm.r { padding-left: 28px; background: #fafafa; position: relative; }
+.kibae .cm.r::before { content: "ㄴ"; position: absolute; left: 12px; top: 6px; color: #bbb; }
+.kibae .cm.best { background: #fffdf2; }
+.kibae .besttag { display: inline-block; background: #f0a500; color: #fff; font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 2px; margin-right: 4px; }
+.kibae .at { color: #1b2a6b; font-weight: 700; margin-right: 3px; }
+.kibae .cm.fresh { animation: fresh 2.2s ease-out; }
+@keyframes fresh { 0% { background: var(--hl); } 100% { background: transparent; } }
+.kibae .cm.r.fresh { animation: freshr 2.2s ease-out; }
+@keyframes freshr { 0% { background: var(--hl); } 100% { background: #fafafa; } }
+.kibae .cm.in { animation: drop .35s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.kibae .cin { display: flex; gap: 6px; padding: 7px 10px; border-top: 2px solid var(--navy); background: #fff; }
+.kibae .cin .me { border: 1px solid var(--bd); background: #f5f5f5; padding: 3px 7px; font-size: 11px; white-space: nowrap; }
+.kibae .cin .box2 { flex: 1; border: 1px solid var(--bd); color: #aaa; padding: 3px 7px; font-size: 11px; }
+.kibae .cin .go { background: var(--navy); color: #fff; padding: 3px 10px; font-size: 11px; font-weight: 700; }
+.kibae .callout { position: relative; }
+.kibae .pin { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; margin-right: 6px; flex: none; }
+.kibae .pinned { display: flex; align-items: flex-start; }
+
+/* 히어로 */
+.kibae .slide.hero .card { display: grid; grid-template-columns: 1.05fr 1fr; gap: 26px; padding: 0; overflow: hidden; width: min(1080px, 100%); }
+.kibae .hero .left { padding: 40px 10px 34px 42px; display: flex; flex-direction: column; justify-content: center; }
+.kibae .hero .eyebrow { align-self: flex-start; background: #eef0fa; color: var(--navy); font-weight: 700; font-size: .85rem; padding: 3px 12px; border-radius: 3px; }
+.kibae .hero h1 { color: var(--navy); margin: .3em 0 .2em; }
+.kibae .hero h1 small { display: block; font-size: .32em; letter-spacing: 0; color: var(--mut); font-weight: 400; margin-top: 8px; }
+.kibae .hero .lead { font-size: 1.12rem; margin: 0 0 6px; }
+.kibae .hero .good { margin: 10px 0 0; background: var(--hl); padding: 8px 12px; border-left: 4px solid #f0a500; font-size: .98rem; }
+.kibae .hero .right { background: #eef0f7; padding: 22px 20px; display: flex; align-items: center; }
+.kibae .hero .right .mock { width: 100%; box-shadow: 0 10px 24px rgba(30, 42, 102, .2); }
+.kibae #heroCmts { height: 300px; overflow: hidden; }
+.kibae .hint { margin-top: 18px; font-size: .85rem; color: var(--mut); }
+
+/* 흐름 */
+.kibae .flow { display: flex; gap: 10px; align-items: stretch; }
+.kibae .flow .st { flex: 1; border: 1px solid var(--bd); border-top: 4px solid var(--navy); padding: 14px 12px; text-align: center; background: #fff; }
+.kibae .flow .st b { display: block; color: var(--navy); font-size: 1.05rem; margin: 2px 0; }
+.kibae .flow .st span { font-size: .88rem; color: var(--mut); }
+.kibae .flow .ar { align-self: center; color: var(--navy); font-size: 1.4rem; }
+.kibae .loop { margin-top: 12px; text-align: center; font-size: .95rem; color: var(--navy); background: #eef0fa; padding: 8px; border-radius: 4px; }
+
+/* 글쓰기 변환 */
+.kibae .xform { display: grid; grid-template-columns: 1fr auto 1.6fr; gap: 12px; align-items: center; }
+.kibae .xform .inp { border: 2px dashed var(--bd); padding: 14px; text-align: center; font-weight: 700; }
+.kibae .xform .arrow { color: var(--navy); font-weight: 800; text-align: center; font-size: .85rem; }
+.kibae .xform .arrow i { display: block; font-style: normal; font-size: 1.6rem; }
+
+/* 유동 성향 */
+.kibae .traits { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.kibae .trait { border: 1px solid var(--bd); padding: 10px 12px; border-radius: 4px; background: #fff; }
+.kibae .trait b { display: block; color: var(--navy); }
+.kibae .trait span { font-size: .86rem; color: #555; }
+.kibae .rule { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kibae .rule .ok { border-left: 4px solid #2f9e44; background: #f1faf3; padding: 10px 14px; }
+.kibae .rule .no { border-left: 4px solid var(--red); background: #fdf2f0; padding: 10px 14px; }
+.kibae .rule b { display: block; }
+.kibae .rule span { font-size: .9rem; }
+
+/* 구성도 */
+.kibae .arch { display: grid; grid-template-columns: 1fr auto 1.2fr auto 1fr; gap: 10px; align-items: center; }
+.kibae .node { border: 2px solid var(--navy); border-radius: 6px; padding: 14px 12px; text-align: center; background: #fff; }
+.kibae .node b { display: block; color: var(--navy); font-size: 1.05rem; }
+.kibae .node span { display: block; font-size: .85rem; color: #555; }
+.kibae .node.agent { border-color: #f0a500; background: #fffaf0; }
+.kibae .node.agent b { color: #b06f00; }
+.kibae .link { text-align: center; font-size: .78rem; color: var(--navy); font-weight: 700; }
+.kibae .link i { display: block; font-style: normal; font-size: 1.4rem; line-height: 1; }
+.kibae .db { margin: 10px auto 0; width: 40%; }
+.kibae .seq { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+.kibae .seq li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 8px 0; border-bottom: 1px dashed var(--bd); }
+.kibae .seq li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .9rem; }
+.kibae code { background: #eef0fa; color: var(--navy2); padding: 0 6px; border-radius: 3px; font-size: .88em; font-family: Consolas, "D2Coding", monospace; }
+.kibae .line { font-family: Consolas, "D2Coding", monospace; font-size: .85rem; background: #1e2a66; color: #e8ebff; padding: 10px 14px; border-radius: 4px; margin: 6px 0 0; white-space: pre; overflow: auto; }
+.kibae .line em { color: #ffd84d; font-style: normal; }
+
+/* 팀 */
+.kibae .team { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.kibae .member { border: 1px solid var(--bd); border-top: 4px solid var(--navy); padding: 18px; }
+.kibae .member.other { border-top-color: #57a948; }
+.kibae .member .who { font-size: 1.15rem; font-weight: 800; }
+.kibae .member .role { color: var(--mut); font-size: .9rem; margin-bottom: 8px; }
+.kibae .member ul { margin: 0; padding-left: 18px; font-size: .95rem; }
+
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  .kibae .in { padding: 20px 18px 0; }
+  .kibae .slide.hero .card { grid-template-columns: 1fr; }
+  .kibae .hero .left { padding: 26px 20px 6px; }
+  .kibae .hero .right { padding: 14px; }
+  .kibae #heroCmts { height: 210px; }
+  .kibae .grid2, .kibae .grid3, .kibae .team, .kibae .rule { grid-template-columns: 1fr; }
+  .kibae .flow { flex-direction: column; } .kibae .flow .ar { transform: rotate(90deg); }
+  .kibae .xform { grid-template-columns: 1fr; } .kibae .xform .arrow i { transform: rotate(90deg); }
+  .kibae .arch { grid-template-columns: 1fr; } .kibae .link i { transform: rotate(90deg); } .kibae .db { width: 100%; }
+  .nav { top: auto; bottom: 14px; transform: none; width: 44px; height: 44px; font-size: 1.2rem; }
+  #dots { bottom: 30px; } #count { display: none; }
+  #projects { top: 10px; right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage, .deck, .kibae .slide .pop { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="stage">
+
+<!-- ================================================================ -->
+<!-- 프로젝트 1: 두근두근 양궁장 (이명준)                               -->
+<!-- ================================================================ -->
+<section class="track archery" data-id="archery" data-name="🏹 두근두근 양궁장"
+         data-nav-bg="#fffaeb" data-nav-ink="#4a3a28" data-nav-shadow="#e6d3a8" data-nav-on="#f08a3c" data-nav-dot="#ffffff">
+ <div class="deck">
+
+
+  <!-- 1. 표지: 조준 → 발사 → 슬로 모션 명중 → 타이틀 시네마틱 (canvas로 그림) -->
+  <section class="slide hero">
+    <canvas id="heroCanvas" aria-label="활을 당겨 쏜 화살이 과녁 정중앙에 꽂히는 애니메이션"></canvas>
+    <div id="heroUi">
+      <div class="eyebrow">AWS 3-Tier 게임 프로젝트</div>
+      <h1>두근두근<br>양궁장</h1>
+      <p class="lead">숲속 양궁장에서 화살 3발로 최고 점수에 도전!</p>
+      <!-- EC2를 다시 시작하면 주소가 바뀌니 배포 전에 확인하세요 -->
+      <div><a class="cta" href="http://44.202.60.70">게임 하러 가기</a></div>
+      <div class="hint">→ 키를 누르거나 옆으로 넘기면 어떻게 만들었는지 볼 수 있어요<br>↓ 키를 누르면 다음 프로젝트 <b>키배 갤러리</b>로 넘어가요</div>
+    </div>
+    <button class="hero-btn" id="heroSkip">건너뛰기 ⏭</button>
+    <button class="hero-btn" id="heroReplay" hidden>↺ 다시 보기</button>
+  </section>
+
+  <!-- 2. 세 부분 -->
+  <section class="slide">
+    <div class="card">
+      <h2 class="pop">세 부분으로 나눠서 만들었어요</h2>
+      <div class="flow pop">
+        <div class="step front"><div class="ic">🖥️</div><b>화면</b><span>프론트엔드</span></div>
+        <div class="arrow">➜</div>
+        <div class="step back"><div class="ic">⚙️</div><b>게임 규칙</b><span>백엔드</span></div>
+        <div class="arrow">➜</div>
+        <div class="step db"><div class="ic">🗄️</div><b>기록 보관</b><span>데이터베이스</span></div>
+      </div>
+      <div class="analogy pop">
+        🍽️ 식당에 비유하면 <b>화면은 손님을 맞는 홀</b>, <b>게임 규칙은 요리를 만드는 주방</b>, <b>데이터베이스는 재료를 보관하는 창고</b>예요.
+        손님은 홀에서 주문만 하고, 주방과 창고에는 직접 들어갈 수 없어요.
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 화면 -->
+  <section class="slide">
+    <div class="card front">
+      <div class="role">
+        <div class="big-ic pop">🖥️</div>
+        <div>
+          <h2 class="pop">화면 <small>프론트엔드 · 식당의 홀</small></h2>
+          <p class="one pop">플레이어가 보고 만지는 모든 것</p>
+          <ul class="items">
+            <li class="pop">3D 양궁장, 과녁, 너구리 코치를 그려요</li>
+            <li class="pop">마우스로 조준하고 활을 당기는 조작을 받아요</li>
+            <li class="pop">화살이 바람에 밀리며 날아가는 모습을 보여 줘요</li>
+            <li class="pop">명중 효과, 효과음, 점수가 올라가는 연출을 담당해요</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 게임 규칙 -->
+  <section class="slide">
+    <div class="card back">
+      <div class="role">
+        <div class="big-ic pop">⚙️</div>
+        <div>
+          <h2 class="pop">게임 규칙 <small>백엔드 · 식당의 주방</small></h2>
+          <p class="one pop">게임의 심판 역할</p>
+          <ul class="items">
+            <li class="pop">화살마다 바람의 세기와 방향을 정해요. 가끔 폭풍이나 돌풍도 일으켜요</li>
+            <li class="pop">화살이 맞은 위치를 보고 점수를 매겨요. 폭풍 속에서 맞히면 2배!</li>
+            <li class="pop">점수에 맞춰 코치가 할 대사를 골라요</li>
+            <li class="pop">게임이 끝나면 내 순위를 알려 줘요</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 기록 보관 -->
+  <section class="slide">
+    <div class="card db">
+      <div class="role">
+        <div class="big-ic pop">🗄️</div>
+        <div>
+          <h2 class="pop">기록 보관 <small>데이터베이스 · 식당의 창고</small></h2>
+          <p class="one pop">잊으면 안 되는 것을 저장하는 곳</p>
+          <ul class="items">
+            <li class="pop">플레이어 닉네임 (같은 이름은 한 명만 쓸 수 있어요)</li>
+            <li class="pop">매 게임의 점수 기록</li>
+            <li class="pop">순위표 (사람마다 가장 잘한 점수로)</li>
+            <li class="pop">코치가 하는 대사 모음</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 왜 나눴나 -->
+  <section class="slide">
+    <div class="card why">
+      <h2 class="pop">왜 나눴나요?</h2>
+      <ul class="items">
+        <li class="pop"><b>⚖️ 심판과 선수를 따로 둬요</b>점수는 화면이 아니라 백엔드가 매기고, 기록은 데이터베이스만 가지고 있어요.</li>
+        <li class="pop"><b>🔧 고치기 쉬워요</b>화면을 꾸밀 때는 화면만, 규칙을 바꿀 때는 규칙만 고치면 돼요.</li>
+        <li class="pop"><b>🔒 안전해요</b>인터넷에는 화면으로 들어오는 문 하나만 열려 있고, 백엔드와 데이터베이스는 밖에서 바로 들어올 수 없어요.</li>
+      </ul>
+      <div class="pop" style="text-align:center">
+        <a class="cta" href="http://44.202.60.70">직접 쏴 보기</a>
+        <div class="hint">부경대 AI Agent 심화 과정 5팀 · 만든 사람 <b>이명준</b> · AWS EC2에서 서비스 중</div>
+        <div class="next-proj">↓ 아래 방향키를 누르면 <b>키배 갤러리</b> 발표로 넘어가요</div>
+      </div>
+    </div>
+  </section>
+
+ </div>
+</section>
+
+<!-- ================================================================ -->
+<!-- 프로젝트 2: 키배 갤러리 (조재명)                                   -->
+<!-- ================================================================ -->
+<section class="track kibae" data-id="kibae" data-name="💬 키배 갤러리"
+         data-nav-bg="#ffffff" data-nav-ink="#29367c" data-nav-shadow="#9aa3d6" data-nav-on="#ffd84d" data-nav-dot="#ffffff">
+ <div class="deck">
+
+  <!-- 1. 표지 -->
+  <section class="slide hero">
+    <div class="card">
+      <div class="left">
+        <div class="eyebrow pop">ACP 에이전트 프로젝트</div>
+        <h1 class="pop d1">키배 갤러리<small>AI 유동들이 상주하는 익명 커뮤니티</small></h1>
+        <p class="lead pop d2"><b>주제만 던지면 익명 유동들이 댓글창에서 키배를 뜨고, 나도 댓글로 참전하는 서비스</b></p>
+        <p class="good pop d3">🎉 <b>쓰면 좋아지는 점:</b> 그냥 재밌어요. 남의 싸움 구경과 참전을, 눈치 볼 사람 없이 언제든 즐길 수 있어요.</p>
+        <div class="pop d4" style="margin-top:20px"><a class="cta" href="https://github.com/nxtcloud-edu/pknu-aiagent-team05/tree/main/ai-debate" target="_blank" rel="noopener">서비스 보러 가기 (GitHub) →</a></div>
+        <div class="hint pop d5">로컬에서 실행하는 서비스라 저장소로 연결돼요 · → 키나 옆으로 넘기면 다음 장 · ↑ 키는 두근두근 양궁장</div>
+      </div>
+      <div class="right">
+        <div class="mock">
+          <div class="mh">키배<i>갤</i></div>
+          <div class="ptitle"><span style="color:#29367c">[논쟁]</span> 탕수육은 부먹이 정답임 ㅇㅇ 찍먹은 그냥 식은 튀김임</div>
+          <div class="pmeta"><span class="nick">ㅇㅇ</span><span class="ip">(175.223)</span> · 조회 399 · 추천 17</div>
+          <div class="ch">전체 댓글 <span class="cnt" id="heroCnt">0</span>개</div>
+          <div id="heroCmts"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 쓸 사람과 불편 -->
+  <section class="slide">
+    <div class="card">
+      <div class="gbar"><b>키배<i>갤</i></b><span>누구를 위한 서비스인가요?</span></div>
+      <div class="in">
+        <h2 class="pop">심심한 사람 모두를 위한 시간 순삭 게시판</h2>
+        <p class="sub pop d1">거창한 목적은 없어요. 재미가 전부예요.</p>
+        <div class="grid3">
+          <div class="box pop d2"><div class="ic">🥱</div><h3>쓸 사람</h3><p>쉬는 시간, 지하철, 자기 전처럼 잠깐 심심한 사람이면 누구나</p></div>
+          <div class="box pop d3"><div class="ic">😶</div><h3>지금의 불편</h3><p>커뮤니티 싸움 구경은 재밌지만, 볼 만한 글이 없거나 직접 끼어들기엔 눈치가 보여요</p></div>
+          <div class="box pop d4"><div class="ic">🍿</div><h3>그래서</h3><p>아무 주제나 던지면 바로 판이 깔리고, 마음 놓고 참전해도 되는 싸움판을 만들었어요</p></div>
+        </div>
+        <ul class="items pop d5" style="margin-top:16px">
+          <li><b>기다릴 필요 없음</b> 글을 올리면 몇 초 안에 유동들이 몰려와요</li>
+          <li><b>부담 없음</b> 상대는 전부 AI라서 아무리 받아쳐도 뒤끝이 없어요</li>
+          <li><b>매번 다름</b> 같은 주제도 누가 붙느냐에 따라 싸움이 달라져요</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 흐름 -->
+  <section class="slide">
+    <div class="card">
+      <div class="gbar"><b>키배<i>갤</i></b><span>주요 기능 · 한눈에 보는 흐름</span></div>
+      <div class="in">
+        <h2 class="pop">글 하나로 판이 깔리는 과정</h2>
+        <p class="sub pop d1">사용자가 하는 일은 주제 한 줄, 그리고 원할 때 참전하기뿐이에요.</p>
+        <div class="flow pop d2">
+          <div class="st"><div class="ic">✏️</div><b>주제 던지기</b><span>"치킨 vs 피자" 한 줄</span></div>
+          <div class="ar">➜</div>
+          <div class="st"><div class="ic">📝</div><b>갤 말투로 글쓰기</b><span>AI가 제목·본문 작성<br>부적절한 주제는 거절</span></div>
+          <div class="ar">➜</div>
+          <div class="st"><div class="ic">🎲</div><b>유동 배정</b><span>2~3명, 가짜 IP<br>숨은 성향과 입장</span></div>
+          <div class="ar">➜</div>
+          <div class="st"><div class="ic">💬</div><b>키배 시작</b><span>댓글이 2~5초 간격으로<br>하나씩 달림</span></div>
+        </div>
+        <div class="loop pop d3">🔁 <b>참전 루프</b> · 내가 댓글·답글을 달거나 추천/비추를 누르면 → 유동들이 그걸 보고 받아침 → 또 참전</div>
+        <div class="grid3 pop d4" style="margin-top:16px">
+          <div class="box"><h3>💾 계속 남아요</h3><p>글과 댓글은 저장돼서 다른 사람이 들어와도 이어서 참전할 수 있어요</p></div>
+          <div class="box"><h3>🔥 키배 더 보기</h3><p>내가 아무것도 안 해도 버튼 하나로 유동끼리 한 판 더 붙어요</p></div>
+          <div class="box"><h3>🏅 베스트 댓글</h3><p>추천을 많이 받은 댓글이 댓글창 맨 위에 다시 올라와요</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 화면 ①: 목록과 글쓰기 -->
+  <section class="slide">
+    <div class="card">
+      <div class="gbar"><b>키배<i>갤</i></b><span>주요 기능 · 화면 ① 목록과 글쓰기</span></div>
+      <div class="in">
+        <h2 class="pop">진짜 갤러리처럼 생긴 목록, 주제만 넣는 글쓰기</h2>
+        <p class="sub pop d1">익숙한 커뮤니티 모양을 그대로 살려서, 처음 봐도 쓰는 법을 바로 알아요.</p>
+        <div class="grid2">
+          <div class="pop d2">
+            <div class="mock">
+              <div class="mh">키배<i>갤</i></div>
+              <div class="gt">키배 갤러리</div>
+              <table>
+                <tr><th>번호</th><th>말머리</th><th>제목</th><th>조회</th><th>추천</th></tr>
+                <tr><td>5</td><td style="color:#29367c">논쟁</td><td class="t">밤에 안 씻고 자는 사람들 이불은 어떻게 함?<span class="cnt">[14]</span><span class="newb">N</span></td><td>311</td><td>20</td></tr>
+                <tr><td>4</td><td style="color:#29367c">논쟁</td><td class="t">알람 하나로 못 일어나는 사람들 의지 문제 아니냐<span class="cnt">[15]</span></td><td>177</td><td>12</td></tr>
+                <tr><td>3</td><td style="color:#29367c">논쟁</td><td class="t">라면은 물 적게 잡아야 진짜 맛인데 아직도 모름?<span class="cnt">[15]</span></td><td>382</td><td>20</td></tr>
+              </table>
+            </div>
+            <ul class="items" style="margin-top:10px;font-size:.92rem">
+              <li><b>목록</b> 번호·말머리·제목·[댓글 수]·조회·추천. 최근 10분 안에 댓글이 달리면 <span class="newb">N</span></li>
+              <li><b>개념글 탭</b> 추천 10개 이상인 글만 모아 보기</li>
+            </ul>
+          </div>
+          <div class="pop d3">
+            <div class="xform">
+              <div class="inp">치킨 vs 피자</div>
+              <div class="arrow"><i>➜</i>AI가<br>갤 말투로</div>
+              <div class="mock">
+                <div class="ptitle"><span style="color:#29367c">[논쟁]</span> 솔직히 치킨이 피자 이기는 건 확정 아님?</div>
+                <div class="pbody">어제 친구랑 야식 뭐 먹을지 30분 싸웠음
+치킨은 식어도 맛있고 뼈까지 추억인데 피자는 식으면 끝임
+피자파들 반박 ㄱㄱ</div>
+              </div>
+            </div>
+            <ul class="items" style="margin-top:10px;font-size:.92rem">
+              <li><b>글쓰기</b> 주제 한 줄만 넣으면 에이전트가 제목(40자)과 본문(2~4줄)을 글쓴이 말투로 써요</li>
+              <li><b>입장 기울이기</b> 글쓴이 입장을 살짝 한쪽으로 기울여서 키배가 잘 붙게 해요</li>
+              <li><b>갤 규칙</b> 정치·종교·혐오·실존 인물·개인정보 주제는 거절하고 이유를 보여 줘요</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 화면 ②: 게시글과 댓글 키배 -->
+  <section class="slide">
+    <div class="card">
+      <div class="gbar"><b>키배<i>갤</i></b><span>주요 기능 · 화면 ② 게시글과 댓글창</span></div>
+      <div class="in">
+        <h2 class="pop">진짜 사람이 다는 것 같은 댓글창</h2>
+        <p class="sub pop d1">댓글은 글자가 흘러나오지 않고, 다 쓴 댓글이 몇 초 간격으로 "툭" 달려요.</p>
+        <div class="grid2">
+          <div class="pop d2">
+            <div class="mock">
+              <div class="ch">전체 댓글 <span class="cnt">16</span>개</div>
+              <div class="cm best"><div><span class="besttag">베스트</span><span class="nick">ㅇㅇ</span><span class="ip">(110.70)</span></div><div class="tx">이불이 불쌍하다니 이불이 말을 함? 표현부터 정리하고 오셈</div><div class="ft"><span>12.23 12:17:10</span><span class="sp"></span><span>▲ 8</span><span>▼ 1</span></div></div>
+              <div class="cm"><div><span class="nick">ㅇㅇ</span><span class="ip">(223.38)</span></div><div class="tx">밤에 안 씻고 자면 이불이 먼지 밭 되는 거 모름? 이불 불쌍함</div><div class="ft"><span>12.23 12:15:19</span><span>답글</span><span class="sp"></span><span>▲ 0</span><span>▼ 0</span></div></div>
+              <div class="cm r"><div><span class="nick">ㅇㅇ</span><span class="ip">(110.70)</span></div><div class="tx">이불이 불쌍하다니 이불이 말을 함? 표현부터 정리하고 오셈</div><div class="ft"><span>12.23 12:17:10</span><span>답글</span><span class="sp"></span><span>▲ 8</span><span>▼ 1</span></div></div>
+              <div class="cm r"><div><span class="nick">ㅇㅇ</span><span class="ip">(175.223)</span><span class="op">글쓴이</span></div><div class="tx"><span class="at">@ㅇㅇ(110.70)</span>이불은 말 못 해도 냄새로 말함 ㅋㅋ</div><div class="ft"><span>12.23 12:18:02</span><span>답글</span><span class="sp"></span><span>▲ 5</span><span>▼ 0</span></div></div>
+              <div class="cm r fresh"><div><span class="nick">ㅇㅇ</span><span class="ip">(223.38)</span></div><div class="tx"><span class="at">@ㅇㅇ(175.223)</span>글쓴이 등판 ㅋㅋ 냄새 드립은 ㄹㅇ 인정함</div><div class="ft"><span>12.23 12:18:31</span><span>답글</span><span class="sp"></span><span>▲ 0</span><span>▼ 0</span></div></div>
+              <div class="cin"><span class="me">ㅇㅇ(175.223)</span><span class="box2">댓글 쓰기 (100자)</span><span class="go">등록</span></div>
+            </div>
+          </div>
+          <div class="pop d3">
+            <ul class="items dense" style="margin-top:0">
+              <li class="pinned"><span class="pin">1</span><span><b>사람 같은 리듬</b> 첫 댓글은 2~4초 뒤, 이후 2~5초 간격. 짧은 댓글은 빨리, 긴 댓글은 천천히 달려요</span></li>
+              <li class="pinned"><span class="pin">2</span><span><b>답글과 멘션</b> 답글은 ㄴ으로 들여 쓰고, 답글의 답글은 <span class="at">@ㅇㅇ(IP)</span>로 대상을 보여 줘요</span></li>
+              <li class="pinned"><span class="pin">3</span><span><b>참전</b> 하단 입력창에서 댓글·답글을 달면 유동들이 2~4개 댓글로 받아쳐요. 꼭 수긍하지는 않아요</span></li>
+              <li class="pinned"><span class="pin">4</span><span><b>추천/비추</b> 게시글과 댓글 모두 가능. 비추가 쌓이면 유동들이 "비추 박히는 거 보니 니가 틀린 듯" 하고 반응해요</span></li>
+              <li class="pinned"><span class="pin">5</span><span><b>새 댓글 알림</b> 다른 곳을 보고 있으면 "새 댓글 N개 ↓"가 떠요. 새 댓글은 잠깐 노랗게 표시돼요</span></li>
+              <li class="pinned"><span class="pin">6</span><span><b>글쓴이 표시</b> 내 글에 내가 달면 <span class="op">글쓴이</span>가 붙고, 유동들도 "글쓴이"라고 불러요</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. AI 유동 -->
+  <section class="slide">
+    <div class="card">
+      <div class="gbar"><b>키배<i>갤</i></b><span>주요 기능 · 댓글창의 주인공들</span></div>
+      <div class="in">
+        <h2 class="pop">유동마다 숨은 성향이 있어요</h2>
+        <p class="sub pop d1">글마다 유동 2~3명이 랜덤으로 붙어요. 화면엔 IP만 보이고, 성향은 말투와 태도로만 드러나요.</p>
+        <div class="traits dense pop d2">
+          <div class="trait"><b>📊 팩트폭격러</b><span>"팩트) " "3줄 요약"으로 단정. 근거는 사실 다 개인 경험</span></div>
+          <div class="trait"><b>🙃 비꼬기 장인</b><span>상대 말을 그대로 따라 하며 비꼼</span></div>
+          <div class="trait"><b>🔍 말꼬리 잡기</b><span>논점보다 단어 하나를 물고 늘어짐</span></div>
+          <div class="trait"><b>🏃 반박시 니말맞</b><span>불리하면 빠졌다가 슬쩍 돌아와 또 우김</span></div>
+          <div class="trait"><b>📣 선동꾼</b><span>"이거 나만 이상함?" 편 가르기 담당</span></div>
+          <div class="trait"><b>🧐 진지충</b><span>혼자 진지하게 분석하다 "진지충 ㄲㅈ" 소리 들음</span></div>
+          <div class="trait"><b>🔁 뇌절러</b><span>먹힌 드립을 계속 밀다가 "뇌절 ㄴ"</span></div>
+        </div>
+        <ul class="items dense pop d3" style="margin-top:12px">
+          <li><b>입장 배정</b> 1번은 글쓴이 반대, 2번은 글쓴이 편, 3번은 딴소리("둘 다 별로고 족발이 진리") 또는 어느 한쪽</li>
+          <li><b>판을 키우는 규칙</b> 라운드가 갈수록 격해지고, 앞 댓글을 다시 써먹거나 일부러 오해해서 받아치고, 2:1 구도도 만들어요</li>
+        </ul>
+        <div class="rule pop d4">
+          <div class="ok"><b>✅ 여기까지는 OK</b><span>장난스러운 도발, 비꼬기, ㅋㅋ ㄹㅇ ㅉㅉ ㄲㅈ 수준의 초성</span></div>
+          <div class="no"><b>🚫 절대 안 함</b><span>욕설·초성 욕, 혐오 은어, 외모·성별·지역 비하, 실존 인물 비방. 프롬프트로 막고, 혹시 나오면 서버가 한 번 더 걸러요</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. 구성: 구조 -->
+  <section class="slide">
+    <div class="card">
+      <div class="gbar"><b>키배<i>갤</i></b><span>구성 · ACP를 어떻게 썼나요? ①</span></div>
+      <div class="in">
+        <h2 class="pop">서버가 AI 에이전트를 "직원"처럼 부려요</h2>
+        <p class="sub pop d1">ACP(Agent Client Protocol)로 Kiro CLI를 실행해, 서버가 프롬프트를 보내고 답을 받아요.</p>
+        <div class="arch pop d2">
+          <div class="node"><div class="ic">🌐</div><b>브라우저</b><span>게시판 화면<br>(HTML·JS 한 파일)</span></div>
+          <div class="link"><i>⇄</i>HTTP<br>SSE</div>
+          <div class="node"><div class="ic">🐍</div><b>Python 서버</b><span>API · 유동 배정<br>프롬프트 조립 · 댓글 검증</span></div>
+          <div class="link"><i>⇄</i>ACP<br>stdio · JSON-RPC</div>
+          <div class="node agent"><div class="ic">🤖</div><b>Kiro CLI</b><span><code>kiro-cli acp</code><br>글쓴이·유동 연기</span></div>
+        </div>
+        <div class="node db pop d3"><b>🗄️ SQLite</b><span>게시글 · 유동(IP·성향·입장) · 댓글 · 추천/비추</span></div>
+        <div class="grid3 pop d4" style="margin-top:16px">
+          <div class="box"><h3>에이전트가 하는 일</h3><p>① 주제 검토와 글쓰기 ② 유동 여러 명을 한꺼번에 연기하며 댓글 쓰기</p></div>
+          <div class="box"><h3>서버가 하는 일</h3><p>유동 배정, 맥락 정리, 댓글 형식 검사와 금칙어 필터, 저장, 화면 전달</p></div>
+          <div class="box"><h3>도구는 안 써요</h3><p>에이전트의 권한 요청(검색, 파일, 명령)은 서버가 모두 거절해요. 대사만 쓰니 빠르고 안전해요</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. 구성: 한 라운드 -->
+  <section class="slide">
+    <div class="card">
+      <div class="gbar"><b>키배<i>갤</i></b><span>구성 · ACP를 어떻게 썼나요? ②</span></div>
+      <div class="in">
+        <h2 class="pop">댓글 한 라운드가 만들어지는 순서</h2>
+        <p class="sub pop d1">라운드 하나 = 에이전트 호출 한 번. 첫 키배 6~8개, 참전 반응 2~4개, 더 보기 4~6개.</p>
+        <div class="grid2">
+          <ol class="seq dense pop d2">
+            <li><span><b>세션 열기</b> 게시글마다 <code>session/new</code>로 세션을 하나 열어 두고 계속 이어 써요. 규칙과 유동 설정은 처음 한 번만 보내요</span></li>
+            <li><span><b>프롬프트 보내기</b> 새로 달린 댓글(id 포함), 추천/비추 현황, 이번 라운드 지시를 <code>session/prompt</code>로 보내요</span></li>
+            <li><span><b>줄 단위로 받기</b> 에이전트가 보내는 <code>agent_message_chunk</code> 조각을 모아 한 줄이 완성될 때마다 댓글 하나로 바꿔요</span></li>
+            <li><span><b>검사하고 저장</b> 형식이 틀리거나 금칙어가 있는 줄은 버리고, 통과한 댓글만 DB에 저장해요</span></li>
+            <li><span><b>바로 전달</b> 저장한 댓글을 SSE로 즉시 보내고, 화면이 2~5초 간격으로 하나씩 붙여요</span></li>
+            <li><span><b>끊겨도 이어 가기</b> 서버를 다시 켜서 세션이 없어지면 DB의 게시글과 최근 댓글 40개로 맥락을 다시 만들어요</span></li>
+          </ol>
+          <div class="pop d3">
+            <div class="box"><h3>에이전트가 쓰는 한 줄 형식</h3>
+              <p>유동번호 | 답글 대상 | 내용</p>
+              <div class="line"><em>1</em>|<em>-</em>|부먹은 그냥 눅눅한 거 좋아하는 거임 ㅋㅋ
+<em>2</em>|<em>c12</em>|ㄴㄴ 소스가 스며들어야 완성임
+<em>1</em>|<em>n2</em>|스며든다는 말 ㄹㅇ 웃기네</div>
+              <p class="mut" style="margin-top:8px;font-size:.86rem"><code>c12</code>는 이미 있는 댓글, <code>n2</code>는 이번에 쓰는 두 번째 댓글, <code>-</code>는 게시글에 바로 다는 댓글</p>
+            </div>
+            <div class="box" style="margin-top:12px"><h3>⏱️ 얼마나 걸리나요?</h3>
+              <p>글쓰기 약 5초, 댓글 라운드 약 3~7초. 생성이 빨라도 화면은 사람처럼 천천히 보여 줘요</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. 팀 -->
+  <section class="slide">
+    <div class="card">
+      <div class="gbar"><b>키배<i>갤</i></b><span>팀</span></div>
+      <div class="in">
+        <h2 class="pop">부경대 AI Agent 심화 과정 5팀</h2>
+        <p class="sub pop d1">한 저장소에서 서로 다른 두 프로젝트를 만들었어요.</p>
+        <div class="team">
+          <div class="member pop d2">
+            <div class="who">💬 조재명</div>
+            <div class="role">ACP 기반 키배 사이트 · 키배 갤러리</div>
+            <ul><li>서비스 기획과 컨셉 설계 (토론 서비스 → 커뮤니티 키배)</li><li>ACP 클라이언트, 프롬프트, AI 유동 설계</li><li>게시판 화면, Python 서버, 발표 자료</li></ul>
+          </div>
+          <div class="member other pop d3">
+            <div class="who">🏹 이명준</div>
+            <div class="role">3티어 양궁 게임 · 두근두근 양궁장</div>
+            <ul><li>Web(화면) · App(게임 규칙) · DB(기록) 3계층 구조</li><li>3D 양궁 게임과 너구리 코치 대사</li><li>AWS EC2 배포</li></ul>
+          </div>
+        </div>
+        <div class="pop d4" style="text-align:center;margin-top:24px">
+          <a class="cta navy" href="https://github.com/nxtcloud-edu/pknu-aiagent-team05/tree/main/ai-debate" target="_blank" rel="noopener">키배 갤러리 저장소 보기 →</a>
+          <div class="hint">로컬 실행: <code>cd ai-debate</code> → <code>python server.py</code> → http://localhost:8000 (kiro-cli 로그인 필요)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+ </div>
+</section>
+
+</div>
+
+<button class="nav" id="prev" aria-label="이전 슬라이드">◀</button>
+<button class="nav" id="next" aria-label="다음 슬라이드">▶</button>
+<div id="dots"></div>
+<div id="count"></div>
+<div id="projects" hidden></div>
+
+<script>
+// ===== 히어로 시네마틱: 조준 → 발사 → 슬로 모션 명중 → 타이틀 =====
+const hero = (() => {
+  const cv = document.getElementById('heroCanvas');
+  const ctx = cv.getContext('2d');
+  const ui = document.getElementById('heroUi');
+  const skipBtn = document.getElementById('heroSkip');
+  const replayBtn = document.getElementById('heroReplay');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 시간표 (초)
+  const T = { drawStart: 0.5, drawEnd: 2.0, release: 2.5, cut: 3.15, hit: 3.85, pull: 4.7, pullEnd: 5.6, ui: 5.0, end: 5.6 };
+  const TAU = Math.PI * 2;
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  const easeIn = (x) => x * x * x;
+  const backOut = (x) => 1 + 2.9 * Math.pow(x - 1, 3) + 1.9 * Math.pow(x - 1, 2);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  // 매번 같은 풍경이 나오도록 고정 시드 난수
+  let seed = 20261223;
+  const srnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sr = (a, b) => a + srnd() * (b - a);
+
+  // ---------- 풍경 (게임과 같은 배치, 단위 m) ----------
+  const trees = [];
+  for (let i = 0; i < 26; i++) {
+    const side = i % 2 ? 1 : -1;
+    trees.push({ X: side * sr(6.5, 26), Z: sr(9, 75), s: sr(0.85, 1.4), cedar: srnd() < 0.3 });
+  }
+  for (let i = 0; i < 7; i++) trees.push({ X: sr(-16, 16), Z: sr(36, 58), s: sr(0.9, 1.3), cedar: srnd() < 0.4 });
+  trees.forEach((t, i) => {
+    t.leaf = t.cedar ? ['#3f9a5c', '#37905a'][i % 2] : ['#4db35b', '#58bf66', '#46a856'][i % 3];
+    t.fruit = !t.cedar && srnd() < 0.4 ? ['#ff8a5c', '#ff6b6b', '#ffb3c6'][i % 3] : null;
+    t.fr = Array.from({ length: 5 }, () => { const a = sr(-1.1, 1.1), e = sr(-0.35, 0.45); return [Math.sin(a) * 1.48, 2.55 + Math.sin(e) * 1.48]; });
+  });
+  const FLOWER = ['#ff8fb8', '#ffd84d', '#ffffff', '#b99bff', '#ff6b6b', '#ffa94d'];
+  const flowers = [];
+  for (let i = 0; i < 36; i++) {
+    const cx = (srnd() < 0.5 ? -1 : 1) * sr(2.3, 17), cz = sr(3.5, 36), c = FLOWER[i % 6];
+    for (let k = 0; k < 6; k++) flowers.push({ X: cx + sr(-0.9, 0.9), Z: cz + sr(-0.9, 0.9), c });
+  }
+  const clouds = Array.from({ length: 7 }, () => ({ x: srnd() * 1.3, y: sr(0.24, 0.44), s: sr(0.7, 1.3), v: sr(0.004, 0.01) }));
+  const hills = [[-0.55, 0.36, 0.06, '#74c95f'], [0.12, 0.46, 0.045, '#80cf68'], [0.68, 0.32, 0.055, '#6bbf58'], [-1.05, 0.3, 0.05, '#7ccc64'], [1.1, 0.3, 0.04, '#74c95f']];
+  const bokeh = Array.from({ length: 24 }, () => ({ x: srnd(), y: srnd() * 0.9, r: sr(0.02, 0.08), a: sr(0.12, 0.4), v: sr(-0.008, 0.008), c: pickSeeded(['255,255,255', '255,240,190', '255,200,220', '210,245,200']) }));
+  function pickSeeded(a) { return a[Math.floor(srnd() * a.length)]; }
+  const blobs = Array.from({ length: 16 }, (_, i) => ({ x: i / 15 + sr(-0.03, 0.03), r: sr(0.07, 0.13), c: pickSeeded(['70,160,85', '88,175,95', '60,150,90']) }));
+  const STRAW = ['#f7df8f', '#d6ae4c', '#f2d276', '#c99d3f'];
+  const straw = Array.from({ length: 240 }, () => ({ a: sr(0, TAU), r: sr(1.0, 1.15), l: sr(0.03, 0.08), ang: sr(-0.7, 0.7), c: STRAW[Math.floor(srnd() * 4)], w: sr(0.006, 0.012) }));
+  const cracks = Array.from({ length: 7 }, () => [sr(0, TAU), sr(0.04, 0.09)]);
+  const lines = Array.from({ length: 22 }, () => [sr(0, TAU), srnd()]);
+
+  // ---------- 그리기 도우미 ----------
+  function dot(x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, r), 0, TAU); ctx.fill(); }
+  function ell(x, y, rx, ry, c, rot = 0) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), rot, 0, TAU); ctx.fill(); }
+  function poly(pts, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fill(); }
+  function seg2(a, b, w, c, cap = 'round') { ctx.strokeStyle = c; ctx.lineWidth = Math.max(0.6, w); ctx.lineCap = cap; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+  function rrect(x, y, w, h, r, c) { ctx.fillStyle = c; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); ctx.fill(); }
+  // a에서 b로 굵기가 변하는 막대 (원근감 있는 화살대)
+  function taper(a, b, wa, wb, c) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    poly([[a[0] + nx * wa / 2, a[1] + ny * wa / 2], [b[0] + nx * wb / 2, b[1] + ny * wb / 2], [b[0] - nx * wb / 2, b[1] - ny * wb / 2], [a[0] - nx * wa / 2, a[1] - ny * wa / 2]], c);
+  }
+  function cloud(x, y, s) { for (const [ox, oy, r] of [[-1.6, 0.2, 0.9], [-0.6, -0.3, 1.2], [0.6, -0.2, 1.1], [1.6, 0.25, 0.8], [0, 0.3, 1]]) dot(x + ox * s, y + oy * s, r * s, '#ffffff'); }
+  function soft(x, y, r, rgb, a) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function star(x, y, r, c) {
+    ctx.fillStyle = c; ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, rr = i % 2 ? r * 0.32 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fill();
+  }
+
+  // 과녁: 짚단 + 점수 링 10개 (바깥 1점 ~ 중앙 10점) + 정중앙 X 원
+  function targetFace(x, y, R, detail) {
+    const B = R * 1.17;
+    dot(x, y, B, '#ecc964');
+    if (detail) for (const s of straw) {
+      const r = s.r * R, a = s.a, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, d = a + Math.PI / 2 + s.ang;
+      seg2([px, py], [px + Math.cos(d) * s.l * R, py + Math.sin(d) * s.l * R], s.w * R, s.c);
+    }
+    ctx.strokeStyle = '#b5803e'; ctx.lineWidth = Math.max(1, R * 0.035);
+    ctx.beginPath(); ctx.arc(x, y, B - ctx.lineWidth / 2, 0, TAU); ctx.stroke();
+    const cols = ['#fffaf0', '#6ec6f5', '#7fd36b', '#ff7b7b', '#ffd54a'];
+    for (let i = 0; i < 10; i++) {
+      ctx.beginPath(); ctx.arc(x, y, R * (1 - i / 10), 0, TAU);
+      ctx.fillStyle = cols[i >> 1]; ctx.fill();
+      ctx.strokeStyle = 'rgba(92,68,44,.45)'; ctx.lineWidth = Math.max(0.5, R * (i % 2 ? 0.005 : 0.01)); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(x, y, R * 0.05, 0, TAU); ctx.fillStyle = '#fff3b0'; ctx.fill(); ctx.stroke();
+  }
+
+  // ---------- 월드 (먼 시점): 눈높이 1.6m, 과녁 중심이 눈높이에 있는 원근 투영 ----------
+  function drawWorld(zoom, ox, oy, time) {
+    const f = H * 1.05 * zoom, cx = W / 2 + ox, hy = H * 0.5 + oy;
+    const P = (X, Y, Z) => [cx + (X * f) / Z, hy - (Y * f) / Z];
+    const k = (Z) => f / Z;
+    let g = ctx.createLinearGradient(0, hy - H * 0.8, 0, hy);
+    g.addColorStop(0, '#58b9f0'); g.addColorStop(1, '#e4f6ff');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, Math.max(0, hy) + 1);
+    for (const c of clouds) cloud((((c.x + time * c.v) % 1.3) - 0.15) * W + (cx - W / 2) * 0.3, hy - c.y * H * (0.8 + zoom * 0.2), c.s * H * 0.05);
+    for (const [x, r, h, c] of hills) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(cx + x * f, hy + 1, r * f, h * f, 0, Math.PI, TAU); ctx.fill(); }
+    g = ctx.createLinearGradient(0, hy, 0, H); g.addColorStop(0, '#a3db84'); g.addColorStop(1, '#7cc95e');
+    ctx.fillStyle = g; ctx.fillRect(0, hy, W, H - hy + 1);
+    // 연못
+    const pd = P(-9, -1.6, 16), prx = 4 * 1.3 * k(16), pry = prx * 0.11;
+    ell(pd[0], pd[1], prx * 1.1, pry * 1.4, '#e9d39b'); ell(pd[0], pd[1], prx, pry, '#79cdf0'); ell(pd[0] + prx * 0.25, pd[1] - pry * 0.2, prx * 0.3, pry * 0.25, 'rgba(255,255,255,.5)');
+    // 흙길
+    const hw = 1.25;
+    poly([P(-hw - 0.15, -1.6, 1.3), P(hw + 0.15, -1.6, 1.3), P(hw + 0.15, -1.6, 25.4), P(-hw - 0.15, -1.6, 25.4)], '#dcc089');
+    poly([P(-hw, -1.6, 1.3), P(hw, -1.6, 1.3), P(hw, -1.6, 25.4), P(-hw, -1.6, 25.4)], '#f3dca4');
+    const cl = P(0, -1.6, 24.6); ell(cl[0], cl[1], 2.8 * k(24.6), 2.8 * k(24.6) * 0.09, '#f3dca4');
+    // 멀리 있는 것부터 그리기
+    const items = [];
+    for (const tr of trees) items.push([tr.Z, () => drawTree(tr, P, k)]);
+    for (const side of [-1, 1]) for (let Z = 23; Z >= 3; Z -= 2) items.push([Z, () => drawPost(side, Z, P, k)]);
+    for (const fl of flowers) items.push([fl.Z, () => { const [x, y] = P(fl.X, -1.6, fl.Z), r = 0.06 * k(fl.Z); dot(x, y - r, r, fl.c); dot(x, y - r, r * 0.35, '#ffe066'); }]);
+    items.push([21, () => drawBunting(P, k, time)]);
+    items.push([12, () => drawFlag(P, k, time)]);
+    items.push([25, () => { const a = P(-1.67, -1.46, 25), b = P(1.67, -1.6, 25); rrect(a[0], a[1], b[0] - a[0], b[1] - a[1], 2, '#b98352'); targetFace(cx, hy, 1.3 * k(25), false); }]);
+    items.push([24.7, () => drawRaccoon(P, k, time)]);
+    items.sort((a, b) => b[0] - a[0]);
+    for (const it of items) it[1]();
+    return [cx, hy];
+  }
+  function drawTree(tr, P, k) {
+    const [gx, gy] = P(tr.X, -1.6, tr.Z), s = k(tr.Z) * tr.s;
+    if (gx < -W * 0.6 || gx > W * 1.6) return;
+    ell(gx, gy, 1.9 * s, 0.22 * s, 'rgba(40,80,30,.18)');
+    if (tr.cedar) {
+      rrect(gx - 0.14 * s, gy - 1.6 * s, 0.28 * s, 1.6 * s, 0, '#8a5d3b');
+      for (const [y, r, h] of [[1.9, 1.6, 2.0], [2.9, 1.25, 1.8], [3.8, 0.9, 1.5]]) poly([[gx - r * s, gy - (y - h / 2) * s], [gx + r * s, gy - (y - h / 2) * s], [gx, gy - (y + h / 2) * s]], tr.leaf);
+    } else {
+      rrect(gx - 0.2 * s, gy - 2.4 * s, 0.4 * s, 2.4 * s, 0.1 * s, '#9c6a43');
+      for (const [dx, dy, r] of [[0, 2.55, 1.5], [0.55, 3.2, 1.1], [-0.5, 3.3, 1.05], [0.05, 4.0, 0.85]]) {
+        dot(gx + dx * s, gy - dy * s, r * s, tr.leaf);
+        dot(gx + (dx - 0.3 * r) * s, gy - (dy + 0.3 * r) * s, r * 0.45 * s, 'rgba(255,255,200,.16)');
+      }
+      if (tr.fruit) for (const [dx, dy] of tr.fr) dot(gx + dx * s, gy - dy * s, 0.17 * s, tr.fruit);
+    }
+  }
+  function drawPost(side, Z, P, k) {
+    const X = side * 3.6;
+    if (Z + 2 <= 23) for (const y of [-1.18, -0.85]) seg2(P(X, y, Z + 2), P(X, y, Z), 0.08 * k(Z + 1), '#e0a468', 'butt');
+    const top = P(X, -0.65, Z), bot = P(X, -1.6, Z), w = 0.16 * k(Z);
+    rrect(top[0] - w / 2, top[1], w, bot[1] - top[1], w * 0.3, '#c98d56');
+    dot(top[0], top[1], w * 0.55, '#c98d56');
+  }
+  function drawBunting(P, k, time) {
+    const z = 21, y0 = 2.8, kk = k(z);
+    for (const X of [-3.6, 3.6]) { seg2(P(X, y0 + 0.2, z), P(X, -1.6, z), 0.13 * kk, '#f3e3c3', 'butt'); const b = P(X, y0 + 0.25, z); dot(b[0], b[1], 0.1 * kk, '#ffc93c'); }
+    const at = (u) => P(-3.6 + 7.2 * u, y0 - 0.6 * 4 * u * (1 - u), z);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, 0.025 * kk); ctx.beginPath();
+    for (let i = 0; i <= 20; i++) { const p = at(i / 20); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+    ctx.stroke();
+    const cols = ['#ff7b7b', '#ffd54a', '#6ec6f5', '#7fd36b', '#ff8fb8'];
+    for (let i = 0; i < 15; i++) {
+      const p = at((i + 0.5) / 15), sw = Math.sin(time * 3 + i) * 0.05 * kk;
+      poly([[p[0] - 0.17 * kk, p[1]], [p[0] + 0.17 * kk, p[1]], [p[0] + sw, p[1] + 0.34 * kk]], cols[i % 5]);
+    }
+  }
+  function drawFlag(P, k, time) {
+    const X = -3.9, Z = 12, kk = k(Z);
+    seg2(P(X, 1.6, Z), P(X, -1.6, Z), 0.1 * kk, '#f3e3c3', 'butt');
+    const top = [], bot = [];
+    for (let j = 0; j <= 6; j++) {
+      const u = j / 6, w = Math.sin(time * 7 - j * 0.9) * 0.07 * u;
+      top.push(P(X + 0.9 * u, 1.55 + w, Z)); bot.push(P(X + 0.9 * u, 1.05 + w, Z));
+    }
+    poly([...top, ...bot.reverse()], '#ff6b6b');
+  }
+  function drawRaccoon(P, k, time) {
+    const [x, y] = P(3.0, -1.6, 24.7), s = k(24.7) * 1.35, b = Math.sin(time * 2.4) * 0.012 * s;
+    ell(x, y, 0.4 * s, 0.07 * s, 'rgba(40,80,30,.25)');
+    for (const sx of [-1, 1]) ell(x + sx * 0.13 * s, y - 0.06 * s, 0.12 * s, 0.07 * s, '#6b4f3a');
+    ell(x, y - 0.42 * s + b, 0.3 * s, 0.33 * s, '#9a7b5f');
+    ell(x, y - 0.4 * s + b, 0.2 * s, 0.23 * s, '#f6e7cc');
+    ell(x, y - 0.7 * s + b, 0.22 * s, 0.07 * s, '#ff7b7b');
+    const hy = y - 0.98 * s + b;
+    for (const sx of [-1, 1]) dot(x + sx * 0.24 * s, hy - 0.27 * s, 0.1 * s, '#4e3b30');
+    ell(x, hy, 0.38 * s, 0.33 * s, '#a58566');
+    for (const sx of [-1, 1]) { ell(x + sx * 0.13 * s, hy + 0.03 * s, 0.13 * s, 0.08 * s, '#4e3b30'); dot(x + sx * 0.12 * s, hy + 0.04 * s, 0.045 * s, '#1e1a18'); }
+    ell(x, hy + 0.1 * s, 0.14 * s, 0.1 * s, '#f6e7cc'); dot(x, hy + 0.06 * s, 0.04 * s, '#3a2a22');
+  }
+
+  // ---------- 1인칭 활 (게임과 같은 배치를 시야각 60도로 투영) ----------
+  const bowProj = (x, y, z) => { const F = H * 0.866; return [W / 2 + (x / -z) * F, H / 2 - (y / -z) * F, F / -z]; };
+  function bowPt(lx, ly, lz, kick, bob) {
+    const th = -0.2 - kick * 0.07, c = Math.cos(th), s = Math.sin(th);
+    return bowProj(lx * c - ly * s - 0.2 - kick * 0.02, lx * s + ly * c - 0.14 - kick * 0.012 + bob, lz - 0.62 + kick * 0.03);
+  }
+  const BOW_H = 0.3, TIP_Z = -0.05;
+  function drawBow(p, kick, withArrow, bob) {
+    const nz = TIP_Z + p * 0.2, pts = [];
+    for (let i = 0; i <= 24; i++) { const s = (i / 24) * 2 - 1; pts.push(bowPt(0, s * BOW_H, -0.15 * (1 - s * s) + TIP_Z * s ** 4, kick, bob)); }
+    for (const [w, c] of [[0.034, '#8a5531'], [0.022, '#c27b45'], [0.007, '#e3a36e']]) for (let i = 1; i < pts.length; i++) seg2(pts[i - 1], pts[i], w * pts[i][2], c);
+    const top = bowPt(0, BOW_H, TIP_Z, kick, bob), bot = bowPt(0, -BOW_H, TIP_Z, kick, bob), nock = bowPt(0.016, 0, nz, kick, bob);
+    for (const tip of [top, bot]) { seg2(tip, nock, 0.0025 * nock[2], '#fffaf0'); dot(tip[0], tip[1], 0.013 * tip[2], '#8a5531'); }
+    seg2(bowPt(0, 0.06, -0.15, kick, bob), bowPt(0, -0.06, -0.15, kick, bob), 0.042 * pts[12][2], '#ff8fa3');
+    const deco = bowPt(0.012, 0.08, -0.142, kick, bob); dot(deco[0], deco[1], 0.014 * deco[2], '#ffe066');
+    if (!withArrow) return;
+    const a = nock, b = bowPt(0.016, 0, nz - 0.75, kick, bob), h = bowPt(0.016, 0, nz - 0.86, kick, bob);
+    taper(a, b, 0.022 * a[2], 0.022 * b[2], '#e9c48c');
+    taper(b, h, 0.055 * b[2], 0.002 * h[2], '#c3ccd8');
+    for (const ang of [0.3, 2.4, 4.5]) {
+      const v = bowPt(0.016 + Math.cos(ang) * 0.028, Math.sin(ang) * 0.028, nz - 0.05, kick, bob);
+      poly([bowPt(0.016, 0, nz - 0.02, kick, bob), v, bowPt(0.016, 0, nz - 0.13, kick, bob)], ang > 4 ? '#e66f9a' : '#ff8fb8');
+    }
+    dot(a[0], a[1], 0.012 * a[2], '#ff6b8a');
+  }
+  // 날아가는 화살: 활을 떠난 위치(S0, 깊이 z0)에서 과녁(C, 깊이 25m)까지 원근에 맞춰 작아짐
+  function drawFlyingArrow(u, C, S0, zr) {
+    // 실제 원근대로면 화살이 순식간에 점이 되므로, 앞쪽에서 오래 머물게 하고 크기를 과장 (연출)
+    const z0 = 1.22, depth = (v) => z0 * Math.pow(25 / z0, Math.pow(v, 1.7));
+    const zz = depth(u), zt = Math.max(0.45, zz - 1.2);
+    const at = (z) => [C[0] + ((S0[0] - C[0]) * z0 / z) * zr, C[1] + ((S0[1] - C[1]) * z0 / z) * zr];
+    const head = at(zz), tail = at(zt), w = H * 0.034 * z0;
+    // 지나온 길을 따라 남는 하얀 궤적
+    const trail = [];
+    for (let i = 0; i <= 12; i++) trail.push(at(depth(Math.max(0, u - 0.35 * (1 - i / 12)))));
+    for (let i = 1; i < trail.length; i++) {
+      ctx.globalAlpha = 0.5 * (i / 12); seg2(trail[i - 1], trail[i], Math.max(1.5, (w / zz) * 1.6 * (i / 12)), '#ffffff');
+    }
+    ctx.globalAlpha = 1;
+    taper(tail, head, w / zt, w / zz, '#e9c48c');
+    dot(head[0], head[1], Math.max(1.5, (w / zz) * 0.9), '#c3ccd8');
+    soft(head[0], head[1], Math.max(6, (w / zz) * 3), '255,255,240', 0.7);
+    const dx = head[0] - tail[0], dy = head[1] - tail[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, fw = (w / zt) * 2.4;
+    const f1 = [tail[0] + dx * 0.16, tail[1] + dy * 0.16];
+    poly([tail, [tail[0] + nx * fw, tail[1] + ny * fw], f1], '#ff8fb8');
+    poly([tail, [tail[0] - nx * fw, tail[1] - ny * fw], f1], '#e66f9a');
+  }
+
+  // ---------- 클로즈업 ----------
+  const portrait = () => W < H * 0.8;
+  function closeCam(t) {
+    const R0 = Math.min(W, H) * 0.34 * (1 + 0.06 * seg(t, T.cut, T.hit));
+    const fin = portrait() ? { x: W / 2, y: H * 0.3, R: W * 0.27 } : { x: W * 0.7, y: H * 0.5, R: Math.min(H * 0.3, W * 0.18) };
+    const k = ease(seg(t, T.pull, T.pullEnd));
+    return { x: lerp(W / 2, fin.x, k), y: lerp(H / 2, fin.y, k), R: lerp(R0, fin.R, k), rot: -0.07 * (1 - k) };
+  }
+  function drawCloseBg(time) {
+    const hz = H * 0.6;
+    let g = ctx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#7cc8f2'); g.addColorStop(1, '#e6f6ff');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz);
+    g = ctx.createLinearGradient(0, hz, 0, H); g.addColorStop(0, '#a9de8c'); g.addColorStop(1, '#82ca66');
+    ctx.fillStyle = g; ctx.fillRect(0, hz, W, H - hz);
+    for (const b of blobs) soft(b.x * W, hz - b.r * H * 0.2, b.r * H * 1.5, b.c, 0.55);
+    for (const b of bokeh) soft(((b.x + time * b.v + 1) % 1) * W, b.y * H, b.r * H, b.c, b.a);
+    const cols = ['255,123,123', '255,213,74', '110,198,245', '127,211,107', '255,143,184'];
+    for (let i = 0; i < 9; i++) {
+      const x = (i + 0.5) / 9 * W, y = H * 0.07 + Math.sin((i / 8) * Math.PI) * H * 0.05 + Math.sin(time * 2 + i) * 3;
+      ctx.fillStyle = `rgba(${cols[i % 5]},.55)`; ctx.beginPath(); ctx.moveTo(x - H * 0.045, y); ctx.lineTo(x + H * 0.045, y); ctx.lineTo(x, y + H * 0.09); ctx.fill();
+    }
+  }
+  function drawCloseArrow(R, t) {
+    const d = [-0.72, 0.69], perp = [-d[1], d[0]], w = R * 0.034;
+    let head, L, ang = 0;
+    if (t < T.hit) { const D = R * 3.3 * (1 - seg(t, T.cut, T.hit)); head = [d[0] * D, d[1] * D]; L = R * 0.85; }
+    else { head = [0, 0]; L = R * 0.6; ang = 0.13 * Math.sin(48 * (t - T.hit)) * Math.exp(-4.5 * (t - T.hit)); }
+    ctx.save(); ctx.translate(head[0], head[1]); ctx.rotate(ang);
+    const tail = [d[0] * L, d[1] * L];
+    if (t < T.hit) for (let i = 1; i <= 4; i++) {   // 잔상
+      ctx.globalAlpha = 0.14 / i; taper([d[0] * R * 0.2 * i, d[1] * R * 0.2 * i], [tail[0] + d[0] * R * 0.2 * i, tail[1] + d[1] * R * 0.2 * i], w, w, '#fff');
+    }
+    ctx.globalAlpha = 1;
+    taper([0, 0], tail, w, w, '#c79a5c'); taper([0, 0], tail, w * 0.55, w * 0.55, '#e9c48c');
+    if (t < T.hit) poly([[-d[0] * R * 0.1, -d[1] * R * 0.1], [perp[0] * w * 1.5, perp[1] * w * 1.5], [-perp[0] * w * 1.5, -perp[1] * w * 1.5]], '#c3ccd8');
+    const f0 = [tail[0] - d[0] * R * 0.2, tail[1] - d[1] * R * 0.2], fv = R * 0.075;
+    poly([f0, [tail[0] + perp[0] * fv, tail[1] + perp[1] * fv], tail], '#ff8fb8');
+    poly([f0, [tail[0] - perp[0] * fv, tail[1] - perp[1] * fv], tail], '#e66f9a');
+    dot(tail[0], tail[1], w * 0.9, '#ff6b8a');
+    ctx.restore();
+  }
+
+  // ---------- 파티클 ----------
+  const parts = [];
+  function spawnHit(x, y, R) {
+    const sc = R / 300;
+    for (let i = 0; i < 44; i++) { const a = rand(0, TAU), sp = rand(250, 800) * sc; parts.push({ type: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, s: rand(9, 18) * sc, life: rand(0.45, 0.9), c: pick(['#ffd54a', '#fff3b0', '#ffffff', '#ffbf1f']) }); }
+    for (let i = 0; i < 90; i++) { const a = -Math.PI / 2 + rand(-1.3, 1.3), sp = rand(350, 1000) * sc; parts.push({ type: 'conf', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, s: rand(9, 16) * sc, life: rand(2.6, 3.8), rot: rand(0, TAU), spin: rand(-10, 10), c: pick(['#ff8fb8', '#ffd54a', '#6ec6f5', '#7fd36b', '#ffffff', '#ff9a5c']) }); }
+    for (let i = 0; i < 26; i++) { const a = rand(0, TAU), sp = rand(150, 480) * sc; parts.push({ type: 'straw', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, s: rand(10, 24) * sc, life: rand(0.7, 1.3), rot: rand(0, TAU), spin: rand(-8, 8), c: pick(STRAW) }); }
+    for (const p of parts) p.max = p.life;
+  }
+  function updateParts(dt) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.life -= dt;
+      if (p.life <= 0 || p.y > H + 80 || p.x > W + 80) { parts.splice(i, 1); continue; }
+      if (p.type === 'conf') { p.vy += H * 0.7 * dt; const dr = Math.exp(-1.8 * dt); p.vx *= dr; p.vy *= dr; p.vx += Math.sin(clock * 3 + p.s) * 8 * dt; }
+      else if (p.type === 'straw') p.vy += H * 1.3 * dt;
+      else if (p.type === 'spark') { const dr = Math.exp(-4 * dt); p.vx *= dr; p.vy *= dr; }
+      else if (p.type === 'petal') p.vy = p.vy0 + Math.sin(clock * 2 + p.ph) * H * 0.03;
+      p.x += p.vx * dt; p.y += p.vy * dt; if (p.spin) p.rot += p.spin * dt;
+    }
+  }
+  function drawParts() {
+    for (const p of parts) {
+      const k = p.life / p.max;
+      ctx.globalAlpha = p.type === 'spark' ? k : p.type === 'twinkle' ? Math.sin(k * Math.PI) : Math.min(1, k * 3);
+      if (p.type === 'spark' || p.type === 'twinkle') star(p.x, p.y, p.s * (p.type === 'spark' ? 0.4 + k * 0.6 : 1), p.c);
+      else if (p.type === 'straw') { const c = Math.cos(p.rot) * p.s / 2, s = Math.sin(p.rot) * p.s / 2; seg2([p.x - c, p.y - s], [p.x + c, p.y + s], p.s * 0.18, p.c); }
+      else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(Math.cos(p.rot * 1.7), 1);
+        if (p.type === 'petal') ell(0, 0, p.s, p.s * 0.6, p.c); else { ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s * 0.3, p.s, p.s * 0.6); }
+        ctx.restore(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- 장면 ----------
+  let W = 0, H = 0, DPR = 1;
+  let t = 0, clock = 0, freeze = 0, shake = 0, flashA = 0, petalT = 0, twinkleT = 0;
+  let released = false, cut = false, hit = false, shown = false, running = false, started = false, raf = 0, last = 0;
+  function resize() {
+    W = cv.clientWidth; H = cv.clientHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  }
+  addEventListener('resize', resize);
+
+  function vignette(a) {
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+    g.addColorStop(0, 'rgba(20,10,5,0)'); g.addColorStop(1, `rgba(20,10,5,${a})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  function render() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const sx = (Math.random() - 0.5) * shake * H * 0.035, sy = (Math.random() - 0.5) * shake * H * 0.035;
+    if (t < T.cut) {
+      // 1) 조준과 발사: 흔들리던 조준이 숨을 참으며 멈추고, 시위를 당길수록 과녁으로 다가감
+      const pDraw = ease(seg(t, T.drawStart, T.drawEnd)), tau = t - T.release;
+      const A = H * (0.03 * (1 - ease(seg(t, 0.5, 2.3))) + 0.0025);
+      const ox = A * (Math.sin(t * 1.9) + 0.5 * Math.sin(t * 3.7 + 1)), oy = A * 0.7 * (Math.sin(t * 2.3 + 2) + 0.5 * Math.sin(t * 4.1));
+      const zoomAim = 1 + 0.35 * ease(seg(t, 0.3, 2.3)), zoom = zoomAim + (tau > 0 ? 1.0 * easeIn(seg(t, T.release, T.cut)) : 0);
+      const C = drawWorld(zoom, ox + sx, oy + sy, clock);
+      if (tau > 0) {
+        const u = seg(t, T.release, T.cut);
+        ctx.strokeStyle = 'rgba(255,255,255,.55)';
+        for (const [a, o] of lines) {
+          const r0 = (((u * 2.2 + o) % 1) * 0.7 + 0.12) * Math.hypot(W, H) * 0.5;
+          ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(C[0] + Math.cos(a) * r0, C[1] + Math.sin(a) * r0); ctx.lineTo(C[0] + Math.cos(a) * (r0 + H * 0.12), C[1] + Math.sin(a) * (r0 + H * 0.12)); ctx.stroke();
+        }
+        const S0 = bowPt(0.016, 0, TIP_Z + 0.2 - 0.75, 0, 0);
+        drawFlyingArrow(u, C, S0, zoom / 1.35);
+      }
+      const beat = Math.pow(Math.max(0, Math.sin(t * TAU * 1.25)), 6);
+      vignette(0.15 + 0.25 * pDraw + 0.15 * beat * pDraw * (tau > 0 ? 0 : 1));
+      const ch = 1 - seg(t, T.release, T.release + 0.15);
+      if (ch > 0) {
+        ctx.globalAlpha = ch; ctx.lineWidth = 3; ctx.strokeStyle = '#fff';
+        ctx.beginPath(); ctx.arc(W / 2, H / 2, H * 0.022, 0, TAU); ctx.stroke();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(107,82,54,.45)'; ctx.beginPath(); ctx.arc(W / 2, H / 2, H * 0.022 + 2.5, 0, TAU); ctx.stroke();
+        dot(W / 2, H / 2, 3.5, '#ff6b6b'); ctx.globalAlpha = 1;
+      }
+      // 활: 쏘는 순간 시위가 튕기고 활이 반동
+      const p = tau > 0 ? -0.06 * Math.sin(tau * 38) * Math.exp(-tau * 9) : pDraw;
+      const kick = tau > 0 ? easeOut(seg(tau, 0, 0.1)) * (1 - ease(seg(tau, 0.1, 0.6))) : 0;
+      ctx.save(); ctx.translate(sx * 0.5, sy * 0.5);
+      drawBow(p, kick, tau <= 0, Math.sin(clock * 1.6) * 0.002 + (Math.random() - 0.5) * 0.0012 * pDraw * pDraw);
+      ctx.restore();
+    } else {
+      // 2) 슬로 모션 클로즈업 → 명중 → 카메라가 빠지며 타이틀
+      const cam = closeCam(t);
+      drawCloseBg(clock);
+      const slow = 1 - seg(t, T.hit, T.hit + 0.4);
+      if (t < T.hit + 0.4) {
+        ctx.strokeStyle = `rgba(255,255,255,${0.35 * slow})`; ctx.lineWidth = 2;
+        for (const [a, o] of lines) {
+          const r0 = (1 - ((clock * 0.6 + o) % 1)) * Math.hypot(W, H) * 0.5 + cam.R * 1.3;
+          ctx.beginPath(); ctx.moveTo(cam.x + Math.cos(a) * r0, cam.y + Math.sin(a) * r0); ctx.lineTo(cam.x + Math.cos(a) * (r0 + H * 0.1), cam.y + Math.sin(a) * (r0 + H * 0.1)); ctx.stroke();
+        }
+      }
+      const th = t - T.hit, wob = th > 0 ? 1 + 0.045 * Math.sin(th * 30) * Math.exp(-th * 5) : 1;
+      ctx.save(); ctx.translate(cam.x + sx, cam.y + sy); ctx.rotate(cam.rot); ctx.scale(wob, wob);
+      soft(0, cam.R * 1.15, cam.R * 1.3, '40,70,30', 0.25);
+      targetFace(0, 0, cam.R, true);
+      if (hit) {
+        dot(0, 0, cam.R * 0.025, '#3a2a1a');
+        for (const [a, l] of cracks) seg2([0, 0], [Math.cos(a) * cam.R * l, Math.sin(a) * cam.R * l], cam.R * 0.006, 'rgba(58,42,26,.6)');
+        for (const [d0, g, c] of [[0, 1.7, '#ffd54a'], [0.08, 2.5, '#ffffff']]) {
+          const e = easeOut(seg(t, T.hit + d0, T.hit + d0 + 0.7));
+          if (e > 0 && e < 1) { ctx.globalAlpha = 1 - e; ctx.strokeStyle = c; ctx.lineWidth = cam.R * 0.05 * (1 - e) + 1; ctx.beginPath(); ctx.arc(0, 0, cam.R * (0.05 + g * e), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+        }
+      }
+      drawCloseArrow(cam.R, t);
+      ctx.restore();
+      drawParts();
+      // PERFECT 도장
+      const e = seg(t, T.hit, T.hit + 0.3), out = seg(t, T.hit + 0.95, T.hit + 1.3);
+      if (hit && out < 1) {
+        const size = cam.R * 0.36, sc = lerp(2.4, 1, backOut(e));
+        ctx.save(); ctx.translate(cam.x, cam.y - cam.R * 0.68); ctx.rotate(-0.12); ctx.scale(sc, sc); ctx.globalAlpha = Math.min(1, e * 3) * (1 - out);
+        ctx.font = `900 ${size}px system-ui, "Malgun Gothic", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        ctx.lineWidth = size * 0.2; ctx.strokeStyle = '#fff'; ctx.strokeText('PERFECT!', 0, 0);
+        const gr = ctx.createLinearGradient(0, -size / 2, 0, size / 2); gr.addColorStop(0, '#ff6b8a'); gr.addColorStop(1, '#ffbf1f');
+        ctx.fillStyle = gr; ctx.fillText('PERFECT!', 0, 0);
+        ctx.font = `700 ${size * 0.34}px system-ui, "Malgun Gothic", sans-serif`; ctx.lineWidth = size * 0.1;
+        ctx.strokeText('정중앙 10점!', 0, size * 0.72); ctx.fillStyle = '#8a6d4c'; ctx.fillText('정중앙 10점!', 0, size * 0.72);
+        ctx.restore();
+      }
+      vignette(0.12 + 0.3 * slow);
+    }
+    // 시네마 레터박스와 자막
+    const bk = easeOut(seg(t, 0, 0.7)) * (1 - ease(seg(t, T.pull, T.pull + 0.7))), bh = H * 0.09 * bk;
+    if (bh > 0.5) {
+      ctx.fillStyle = '#16110c'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+      for (const [a, b, text] of [[0.8, 2.35, '숨을 참고, 정중앙을 노린다'], [2.5, 3.1, '발사!'], [3.2, 3.85, '그리고…']]) {
+        const al = Math.min(seg(t, a, a + 0.25), 1 - seg(t, b - 0.25, b));
+        if (al <= 0) continue;
+        ctx.globalAlpha = al * bk; ctx.fillStyle = '#f6e7cc'; ctx.font = `600 ${Math.max(13, bh * 0.3)}px system-ui, "Malgun Gothic", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, W / 2, H - bh / 2); ctx.globalAlpha = 1;
+      }
+    }
+    if (flashA > 0) { ctx.fillStyle = `rgba(255,252,240,${flashA})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  const cinema = () => document.body.classList.toggle('cinema', running && !shown);
+  function showUi() { shown = true; ui.classList.add('show'); skipBtn.hidden = true; replayBtn.hidden = false; cinema(); }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+    if (cv.clientWidth !== W || cv.clientHeight !== H) resize();
+    let sdt = dt;
+    if (freeze > 0) { freeze -= dt; sdt = 0; }   // 히트스톱
+    t += sdt;
+    if (!released && t >= T.release) { released = true; shake = Math.max(shake, 0.35); }
+    if (!cut && t >= T.cut) { cut = true; flashA = 0.85; }
+    if (!hit && t >= T.hit) { t = T.hit; hit = true; freeze = 0.14; shake = 1; flashA = 0.9; const c = closeCam(T.hit); spawnHit(c.x, c.y, c.R); }
+    if (!shown && t >= T.ui) showUi();
+    if (sdt > 0) updateParts(dt);
+    shake = Math.max(0, shake - dt * 2.4); flashA = Math.max(0, flashA - dt * 3.2);
+    if (cut && (petalT -= dt) <= 0) {   // 바람에 날리는 꽃잎
+      petalT = 0.45;
+      parts.push({ type: 'petal', x: -20, y: rand(0, H * 0.8), vx: rand(0.05, 0.11) * H, vy: 0, vy0: rand(0.005, 0.03) * H, ph: rand(0, TAU), s: rand(0.006, 0.011) * H, life: 14, max: 14, rot: rand(0, TAU), spin: rand(-3, 3), c: pick(['#ffb3c6', '#ffffff', '#ffd6e0']) });
+    }
+    if (t >= T.end && (twinkleT -= dt) <= 0) {   // 과녁 주변 반짝임
+      twinkleT = 0.3; const c = closeCam(t), a = rand(0, TAU), r = c.R * rand(0.3, 1.25);
+      parts.push({ type: 'twinkle', x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r, vx: 0, vy: 0, s: c.R * rand(0.03, 0.06), life: 0.7, max: 0.7, c: pick(['#fff3b0', '#ffffff']) });
+    }
+    render();
+  }
+  function skip() {
+    t = T.end; released = cut = hit = true; freeze = shake = flashA = 0;
+    parts.length = 0; showUi();
+  }
+  function replay() {
+    t = 0; released = cut = hit = shown = false; freeze = shake = flashA = 0; parts.length = 0;
+    ui.classList.remove('show'); skipBtn.hidden = false; replayBtn.hidden = true; cinema();
+  }
+  skipBtn.onclick = skip;
+  replayBtn.onclick = replay;
+  resize();
+  return {
+    // 첫 슬라이드에 있을 때만 그림 (다른 슬라이드에선 멈춰서 CPU 아낌)
+    setActive(on) {
+      if (on && !running) {
+        running = true; last = performance.now();
+        if (!started) { started = true; resize(); if (reduce) skip(); }
+        raf = requestAnimationFrame(frame);
+      } else if (!on && running) { running = false; cancelAnimationFrame(raf); }
+      cinema();
+    },
+  };
+})();
+
+// 공통 이동 장치와 연결: 표지에 들어오면 재생, 나가면 멈춤
+(() => {
+  const s = document.querySelector('.track.archery .slide.hero');
+  s.addEventListener('slide:enter', () => hero.setActive(true));
+  s.addEventListener('slide:leave', () => hero.setActive(false));
+})();
+
+// ===== 표지: 댓글이 하나씩 달리는 연출 (키배 갤러리) =====
+(() => {
+  const slide = document.querySelector('.track.kibae .slide.hero');
+  const box = document.getElementById('heroCmts'), cnt = document.getElementById('heroCnt');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const C = [
+    {ip: '112.169', t: '식은 튀김이라니 ㅋㅋ 바삭함 죽여놓고 촉촉 타령하는 건 그냥 죽 먹는 거임'},
+    {ip: '121.190', r: 1, t: '풀칠이 아니라 흡수임. 단어 하나로 퉁치면 논의가 안 됨.'},
+    {ip: '61.79', r: 1, at: '121.190', t: '와 단어 하나로 퉁치면 논의가 안 된다니 ㄹㅇ 토론 전문가네 ㅋㅋ'},
+    {ip: '175.223', r: 1, op: 1, t: '둘 다 조용히 하고 소스나 부어 ㅋㅋ'},
+    {ip: '112.169', r: 1, at: '175.223', t: '글쓴이 등판 ㅋㅋ 근데 부으면 눅눅해짐 ㅇㅇ'},
+    {ip: '61.79', r: 1, at: '112.169', t: '각주는 소스 부으면 눅눅해져서 못 읽음 ㄹㅇ'},
+  ];
+  let timer = null, i = 0;
+  const html = (c) => `<div class="cm ${c.r ? 'r' : ''} in fresh"><div><span class="nick">ㅇㅇ</span><span class="ip">(${c.ip})</span>${c.op ? '<span class="op">글쓴이</span>' : ''}</div>
+    <div class="tx">${c.at ? `<span class="at">@ㅇㅇ(${c.at})</span>` : ''}${c.t}</div></div>`;
+  function step() {
+    if (i >= C.length) { timer = setTimeout(() => { box.innerHTML = ''; i = 0; cnt.textContent = 0; step(); }, 3500); return; }
+    box.insertAdjacentHTML('beforeend', html(C[i++]));
+    cnt.textContent = i;
+    box.scrollTop = box.scrollHeight;
+    timer = setTimeout(step, 1300 + Math.random() * 900);
+  }
+  function start() {
+    stop();
+    if (reduce) { box.innerHTML = C.map(html).join(''); cnt.textContent = C.length; return; }
+    box.innerHTML = ''; i = 0; cnt.textContent = 0; timer = setTimeout(step, 900);
+  }
+  function stop() { clearTimeout(timer); timer = null; }
+  slide.addEventListener('slide:enter', start);
+  slide.addEventListener('slide:leave', stop);
+})();
+
+// ===== 공통 이동: 가로 = 슬라이드, 세로 = 프로젝트 =====
+(() => {
+  const stage = document.getElementById('stage');
+  const tracks = [...stage.querySelectorAll(':scope > .track')];
+  const decks = tracks.map((t) => t.querySelector('.deck'));
+  const slides = decks.map((d) => [...d.children]);
+  const pos = tracks.map(() => 0);           // 프로젝트마다 마지막으로 본 슬라이드
+  const dots = document.getElementById('dots'), projects = document.getElementById('projects');
+  const prev = document.getElementById('prev'), next = document.getElementById('next'), count = document.getElementById('count');
+  let t = 0, activeEl = null;
+
+  if (tracks.length > 1) {
+    document.body.classList.add('multi');
+    projects.hidden = false;
+    tracks.forEach((tr, k) => {
+      const b = document.createElement('button');
+      b.textContent = tr.dataset.name || tr.dataset.id;
+      b.onclick = () => go(k, pos[k]);
+      projects.appendChild(b);
+    });
+  }
+
+  function applyTheme(tr) {
+    for (const k of ['bg', 'ink', 'shadow', 'on', 'dot']) {
+      const v = tr.dataset['nav' + k[0].toUpperCase() + k.slice(1)];
+      if (v) document.body.style.setProperty('--nav-' + k, v);
+    }
+  }
+
+  function go(ti, si) {
+    ti = Math.max(0, Math.min(tracks.length - 1, ti));
+    si = Math.max(0, Math.min(slides[ti].length - 1, si));
+    const trackChanged = ti !== t || !dots.children.length;
+    t = ti; pos[t] = si;
+    stage.style.transform = 'translateY(' + (-100 * t) + '%)';
+    decks[t].style.transform = 'translateX(' + (-100 * si) + '%)';
+    const el = slides[t][si];
+    slides.flat().forEach((s) => s.classList.toggle('active', s === el));
+    if (activeEl !== el) {
+      if (activeEl) activeEl.dispatchEvent(new CustomEvent('slide:leave'));
+      el.dispatchEvent(new CustomEvent('slide:enter'));
+      activeEl = el;
+    }
+    if (trackChanged) {
+      applyTheme(tracks[t]);
+      dots.innerHTML = '';
+      slides[t].forEach((_, k) => {
+        const b = document.createElement('button');
+        b.setAttribute('aria-label', (k + 1) + '번 슬라이드');
+        b.onclick = () => go(t, k);
+        dots.appendChild(b);
+      });
+    }
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === si));
+    [...projects.children].forEach((b, k) => b.classList.toggle('on', k === t));
+    prev.disabled = si === 0;
+    next.disabled = si === slides[t].length - 1;
+    count.textContent = (si + 1) + ' / ' + slides[t].length;
+    history.replaceState(null, '', '#' + tracks[t].dataset.id + '/' + (si + 1));
+  }
+  const slideBy = (d) => go(t, pos[t] + d);
+  const trackBy = (d) => { if (tracks.length > 1) go(t + d, pos[t + d] ?? 0); };
+
+  prev.onclick = () => slideBy(-1);
+  next.onclick = () => slideBy(1);
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); slideBy(1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); slideBy(-1); }
+    if (e.key === 'ArrowDown' && tracks.length > 1) { e.preventDefault(); trackBy(1); }
+    if (e.key === 'ArrowUp' && tracks.length > 1) { e.preventDefault(); trackBy(-1); }
+    if (e.key === 'Home') go(t, 0);
+    if (e.key === 'End') go(t, slides[t].length - 1);
+  });
+
+  // 카드 안을 스크롤할 수 있으면 그쪽을 먼저 스크롤한다
+  function canScroll(target, dy) {
+    const card = target.closest && target.closest('.card');
+    if (!card || card.scrollHeight <= card.clientHeight + 2) return false;
+    return dy > 0 ? card.scrollTop + card.clientHeight < card.scrollHeight - 2 : card.scrollTop > 2;
+  }
+  // 휠: 가로(트랙패드)만 슬라이드 이동. 세로 휠은 카드 안 스크롤에 쓰고 프로젝트는 넘기지 않는다
+  let wheelLock = 0;
+  addEventListener('wheel', (e) => {
+    const now = Date.now();
+    if (now < wheelLock) return;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 30) { slideBy(e.deltaX > 0 ? 1 : -1); wheelLock = now + 700; return; }
+  }, {passive: true});
+  // 터치: 좌우 스와이프 = 슬라이드, 위아래 스와이프 = 프로젝트
+  let sx = null, sy = 0, st = null;
+  addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = e.target; }, {passive: true});
+  addEventListener('touchend', (e) => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) slideBy(dx < 0 ? 1 : -1);
+    else if (tracks.length > 1 && Math.abs(dy) > 70 && !canScroll(st, -dy)) trackBy(dy < 0 ? 1 : -1);
+    sx = null;
+  });
+
+  // 주소로 바로 열기: #kibae/3 (예전 형식 #3 도 현재 프로젝트 기준으로 처리)
+  const m = location.hash.match(/^#([\w-]+)\/(\d+)$/), n = location.hash.match(/^#(\d+)$/);
+  let ti = 0, si = 0;
+  if (m) { ti = Math.max(0, tracks.findIndex((tr) => tr.dataset.id === m[1])); si = +m[2] - 1; }
+  else if (n) si = +n[1] - 1;
+  go(ti, si);
+})();
+</script>
+</body>
+</html>
